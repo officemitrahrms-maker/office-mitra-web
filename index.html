@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Office Mitra</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f8f9f7;color:#0b2545}
+header{background:#0b2545;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header b span{color:#2bb8ac}main{max-width:900px;margin:auto;padding:16px}
+.card{background:#fff;border:1px solid #e1e5ea;border-radius:10px;padding:14px;margin-bottom:10px}
+input{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 10px;border:1px solid #c5ccd6;border-radius:8px;font-size:16px}
+button{padding:9px 14px;border:0;border-radius:8px;background:#0f7f76;color:#fff;font-size:15px;margin:6px 6px 0 0;cursor:pointer}
+button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{color:#5b6b82}#msg{color:#b00020}
+</style></head><body>
+<header><b>Office <span>Mitra</span></b><button id="out" class="alt" hidden>Logout</button></header>
+<main>
+<p id="msg" role="alert"></p>
+<form id="login" class="card" hidden>
+  <label>Email<input id="email" type="email" required autocomplete="username"></label>
+  <label>Password<input id="pass" type="password" required autocomplete="current-password"></label>
+  <button>Login</button>
+  <button type="button" id="signup" class="alt">New company? Create account</button>
+  <br><small>New account: enter email and a new password (8+ characters), then press Create account.</small>
+</form>
+<form id="reg" class="card" hidden>
+  <b>Register your company</b>
+  <label>Company name<input id="rname" required></label>
+  <label>Your name<input id="oname" required></label>
+  <button>Send for approval</button>
+</form>
+<section id="wait" class="card" hidden><b>Waiting for approval</b><p id="waittext"></p><button id="again" class="alt">Refresh</button></section>
+<section id="admin" hidden><h3>Companies (Super Admin)</h3><button id="arefresh" class="alt">Refresh</button><div id="companies"></div></section>
+<section id="dash" hidden>
+  <div class="card"><b id="cname"></b><br>Company code: <b id="ccode"></b><br><button id="refresh" class="alt">Refresh</button></div>
+  <h3>Pending requests (<span id="pcount">0</span>)</h3><div id="pending"></div>
+  <h3>Employees</h3><input id="search" placeholder="Search name, email or mobile" aria-label="Search"><div id="list"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co','sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo');
+const $ = id => document.getElementById(id);
+let me, people = [];
+// textContent only: names typed by employees must never run as HTML
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (label, fn, cls) => { const b = el('button', label, cls); b.onclick = async () => { b.disabled = true; await fn(); b.disabled = false; }; return b; };
+function show(view){ for (const v of ['login','reg','wait','dash']) $(v).hidden = v!==view; $('out').hidden = view==='login'; if (view==='login') $('admin').hidden = true; }
+async function act(promise){ const {error} = await promise; $('msg').textContent = error ? 'Could not do that: ' + error.message : ''; await load(); }
+
+async function load(){
+  const {data:{session}} = await db.auth.getSession();
+  if (!session) return show('login');
+  const admin = await db.rpc('is_platform_admin');
+  $('admin').hidden = !admin.data;
+  if (admin.data) await loadAdmin();
+  const mine = await db.from('employees').select('*').eq('user_id', session.user.id).limit(1).maybeSingle();
+  if (mine.error) { $('msg').textContent = 'Could not load. Check internet.'; return; }
+  if (!mine.data) return show(admin.data ? 'none' : 'reg');
+  if (mine.data.status!=='active' || !['owner','hr'].includes(mine.data.role)) { show('none'); $('msg').textContent = 'This account does not have HR access.'; return; }
+  const comp = await db.from('companies').select('*').eq('id', mine.data.company_id).single();
+  if (comp.data && comp.data.status!=='active') {
+    show('wait');
+    $('waittext').textContent = comp.data.name + (comp.data.status==='pending' ? ' is waiting for Office Mitra approval.' : ' is suspended. Contact Office Mitra.');
+    return;
+  }
+  me = mine.data;
+  const c = await db.from('companies').select('*').eq('id', me.company_id).single();
+  const e = await db.from('employees').select('*').eq('company_id', me.company_id).order('full_name');
+  if (c.error || e.error) { $('msg').textContent = 'Could not load. Check internet.'; return; }
+  $('cname').textContent = c.data.name; $('ccode').textContent = c.data.company_code;
+  people = e.data; show('dash'); render();
+}
+
+async function loadAdmin(){
+  const {data, error} = await db.rpc('admin_companies');
+  if (error) { $('msg').textContent = 'Could not load companies.'; return; }
+  const set = (c, status, limit) => act(db.rpc('admin_set_company', {cid:c.id, new_status:status, new_limit:limit}));
+  $('companies').replaceChildren(...data.map(c => {
+    const d = el('div', null, 'card');
+    d.append(el('b', c.name), el('br'), el('small', [c.status, 'Code ' + c.company_code, c.owner_name, c.owner_email, c.active_count + '/' + c.employee_limit + ' users'].filter(Boolean).join(' | ')), el('br'));
+    const next = c.status==='active' ? 'suspended' : 'active';
+    const label = c.status==='pending' ? 'Approve' : next==='active' ? 'Activate' : 'Suspend';
+    d.append(btn(label, () => confirm(label + ' ' + c.name + '?') ? set(c, next, c.employee_limit) : null),
+      btn('Employee limit', () => { const n = parseInt(prompt('Employee limit', c.employee_limit), 10); return n>0 ? set(c, c.status, n) : null; }, 'alt'));
+    return d;
+  }));
+}
+
+function info(p){
+  const d = el('div', null, 'card');
+  d.append(el('b', p.full_name), el('br'), el('small', [p.email, p.phone, p.designation, p.role, p.status].filter(Boolean).join(' | ')), el('br'));
+  return d;
+}
+
+function render(){
+  const pending = people.filter(p => p.status==='pending');
+  $('pcount').textContent = pending.length;
+  $('pending').replaceChildren(...pending.map(p => {
+    const d = info(p);
+    const old = people.find(o => o.id!==p.id && o.status!=='pending' && o.role==='employee' && o.email && o.email===p.email);
+    if (old) {
+      d.append(el('small', 'An employee with this email already exists (' + old.full_name + '). Confirm it is the same person before linking.'), el('br'),
+        btn('Same person, new phone', () => confirm('Move login to the old record of ' + old.full_name + '?') ? act(db.rpc('approve_employee', {request_id:p.id, old_id:old.id})) : null));
+    } else {
+      d.append(btn('Approve', () => act(db.rpc('approve_employee', {request_id:p.id}))));
+    }
+    d.append(btn('Reject', () => confirm('Reject ' + p.full_name + '?') ? act(db.from('employees').update({status:'inactive'}).eq('id', p.id)) : null, 'alt'));
+    return d;
+  }));
+  if (!pending.length) $('pending').append(el('small', 'No pending requests.'));
+  const q = $('search').value.toLowerCase();
+  $('list').replaceChildren(...people.filter(p => p.status!=='pending' && [p.full_name,p.email,p.phone].join(' ').toLowerCase().includes(q)).map(p => {
+    const d = info(p);
+    const editable = p.role==='employee' || (me.role==='owner' && p.role==='hr');
+    if (editable) {
+      d.append(btn('Designation', () => { const v = prompt('Designation', p.designation || ''); return v===null ? null : act(db.from('employees').update({designation:v.trim()}).eq('id', p.id)); }, 'alt'));
+      const next = p.status==='active' ? 'inactive' : 'active';
+      d.append(btn(next==='active' ? 'Activate' : 'Deactivate', () => confirm((next==='active'?'Activate ':'Deactivate ') + p.full_name + '?') ? act(db.from('employees').update({status:next}).eq('id', p.id)) : null, 'alt'));
+    }
+    return d;
+  }));
+}
+
+$('login').onsubmit = async ev => {
+  ev.preventDefault(); $('msg').textContent = '';
+  const {error} = await db.auth.signInWithPassword({email:$('email').value.trim(), password:$('pass').value});
+  if (error) $('msg').textContent = 'Wrong email or password.'; else await load();
+};
+$('signup').onclick = async () => {
+  $('msg').textContent = '';
+  const email = $('email').value.trim(), password = $('pass').value;
+  if (!email || password.length < 8) { $('msg').textContent = 'Enter email and a password of 8 or more characters.'; return; }
+  const {data, error} = await db.auth.signUp({email, password});
+  if (error) $('msg').textContent = 'Could not create account: ' + error.message;
+  else if (!data.session) $('msg').textContent = 'Account created. Confirm it from your email, then login.';
+  else await load();
+};
+$('reg').onsubmit = async ev => { ev.preventDefault(); await act(db.rpc('register_company', {company_name:$('rname').value.trim(), owner_name:$('oname').value.trim()})); };
+$('again').onclick = load;
+$('arefresh').onclick = load;
+$('out').onclick = async () => { await db.auth.signOut(); $('msg').textContent=''; show('login'); };
+$('refresh').onclick = load;
+$('search').oninput = render;
+load();
+</script></body></html>

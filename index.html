@@ -45,6 +45,16 @@ button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{col
 <div id="companies"></div></section>
 <section id="dash" hidden>
   <div class="card"><b id="cname"></b><br>Company code: <b id="ccode"></b><br><button id="refresh" class="alt">Refresh</button></div>
+  <form id="sal" class="card" hidden><b id="s_title"></b><br><small>Monthly amounts in Rs</small>
+  <label>Basic<input id="s_basic" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+  <label>HRA<input id="s_hra" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Other allowance<input id="s_allowance" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>PF deduction<input id="s_pf" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>PT deduction<input id="s_pt" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Insurance deduction<input id="s_insurance" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Other deduction<input id="s_other_deduction" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <p id="s_net"></p><button id="s_save">Save</button><button type="button" id="s_cancel" class="alt">Cancel</button>
+</form>
   <h3>Pending requests (<span id="pcount">0</span>)</h3><div id="pending"></div>
   <h3>Employees</h3><input id="search" placeholder="Search name, email or mobile" aria-label="Search"><div id="list"></div>
 </section>
@@ -53,7 +63,7 @@ button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{col
 <script>
 const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co','sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo');
 const $ = id => document.getElementById(id);
-let me, people = [];
+let me, people = [], salaries = {}, salFor = null;
 // textContent only: names typed by employees must never run as HTML
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (label, fn, cls) => { const b = el('button', label, cls); b.onclick = async () => { b.disabled = true; await fn(); b.disabled = false; }; return b; };
@@ -81,6 +91,9 @@ async function load(){
   const e = await db.from('employees').select('*').eq('company_id', me.company_id).order('full_name');
   if (c.error || e.error) { $('msg').textContent = 'Could not load. Check internet.'; return; }
   $('cname').textContent = c.data.name; $('ccode').textContent = c.data.company_code;
+  const sal = await db.from('salary_settings').select('*');
+  if (sal.error) { $('msg').textContent = 'Could not load salary details.'; return; }
+  salaries = Object.fromEntries(sal.data.map(x => [x.employee_id, x]));
   people = e.data; show('dash'); render();
 }
 
@@ -121,6 +134,19 @@ function openEdit(c){
   $('edit').hidden = false; $('edit').scrollIntoView();
 }
 
+const KEYS = ['basic','hra','allowance','pf','pt','insurance','other_deduction'];
+const gross = x => Number(x.basic||0) + Number(x.hra||0) + Number(x.allowance||0);
+const cut = x => Number(x.pf||0) + Number(x.pt||0) + Number(x.insurance||0) + Number(x.other_deduction||0);
+const readSalary = () => Object.fromEntries(KEYS.map(k => [k, Number($('s_'+k).value || 0)]));
+function showNet(){ const x = readSalary(); $('s_net').textContent = 'Net monthly: Rs ' + (gross(x)-cut(x)).toLocaleString('en-IN'); }
+function openSalary(p, approving){
+  salFor = {id:p.id, approving};
+  $('s_title').textContent = (approving ? 'Approve ' : 'Salary of ') + p.full_name;
+  $('s_save').textContent = approving ? 'Approve and save' : 'Save salary';
+  for (const k of KEYS) $('s_'+k).value = salaries[p.id]?.[k] ?? '';
+  showNet(); $('sal').hidden = false; $('sal').scrollIntoView();
+}
+
 function info(p){
   const d = el('div', null, 'card');
   d.append(el('b', p.full_name), el('br'), el('small', [p.email, p.phone, p.designation, p.role, p.status].filter(Boolean).join(' | ')), el('br'));
@@ -137,7 +163,7 @@ function render(){
       d.append(el('small', 'An employee with this email already exists (' + old.full_name + '). Confirm it is the same person before linking.'), el('br'),
         btn('Same person, new phone', () => confirm('Move login to the old record of ' + old.full_name + '?') ? act(db.rpc('approve_employee', {request_id:p.id, old_id:old.id})) : null));
     } else {
-      d.append(btn('Approve', () => act(db.rpc('approve_employee', {request_id:p.id}))));
+      d.append(btn('Approve + Salary', () => openSalary(p, true)));
     }
     d.append(btn('Reject', () => confirm('Reject ' + p.full_name + '?') ? act(db.from('employees').update({status:'inactive'}).eq('id', p.id)) : null, 'alt'));
     return d;
@@ -146,7 +172,14 @@ function render(){
   const q = $('search').value.toLowerCase();
   $('list').replaceChildren(...people.filter(p => p.status!=='pending' && [p.full_name,p.email,p.phone].join(' ').toLowerCase().includes(q)).map(p => {
     const d = info(p);
+    const x = salaries[p.id];
+    if (x) d.append(el('small', 'Gross Rs ' + gross(x).toLocaleString('en-IN') + ' | Deductions Rs ' + cut(x).toLocaleString('en-IN') + ' | Net Rs ' + (gross(x)-cut(x)).toLocaleString('en-IN')), el('br'));
     const editable = p.role==='employee' || (me.role==='owner' && p.role==='hr');
+    if (editable || me.role==='owner') d.append(btn('Salary', () => openSalary(p, false)));
+    if (me.role==='owner' && p.role!=='owner' && p.status==='active') {
+      const to = p.role==='hr' ? 'employee' : 'hr';
+      d.append(btn(to==='hr' ? 'Make HR' : 'Remove HR', () => confirm(p.full_name + ': change role to ' + to + '?') ? act(db.from('employees').update({role:to}).eq('id', p.id)) : null, 'alt'));
+    }
     if (editable) {
       d.append(btn('Designation', () => { const v = prompt('Designation', p.designation || ''); return v===null ? null : act(db.from('employees').update({designation:v.trim()}).eq('id', p.id)); }, 'alt'));
       const next = p.status==='active' ? 'inactive' : 'active';
@@ -182,7 +215,17 @@ $('edit').onsubmit = async ev => { ev.preventDefault();
   if (!$('msg').textContent) $('edit').hidden = true; };
 $('again').onclick = load;
 $('arefresh').onclick = load;
-$('out').onclick = async () => { await db.auth.signOut(); $('msg').textContent=''; show('login'); };
+$('sal').oninput = showNet;
+$('s_cancel').onclick = () => { $('sal').hidden = true; };
+$('sal').onsubmit = async ev => { ev.preventDefault();
+  const x = readSalary();
+  if (cut(x) > gross(x)) { alert('Deductions are more than earnings.'); return; }
+  $('s_save').disabled = true;
+  await act(salFor.approving ? db.rpc('approve_with_salary', {request_id:salFor.id, s:x}) : db.rpc('save_salary', {emp:salFor.id, s:x}));
+  $('s_save').disabled = false;
+  if (!$('msg').textContent) $('sal').hidden = true; else alert($('msg').textContent);
+};
+$('out').onclick = async () => { $('sal').hidden = true; $('edit').hidden = true; await db.auth.signOut(); $('msg').textContent=''; show('login'); };
 $('refresh').onclick = load;
 $('search').oninput = render;
 load();

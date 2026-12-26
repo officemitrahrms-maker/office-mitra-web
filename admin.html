@@ -56,11 +56,15 @@ button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{col
   <label>Other deduction<input id="s_other_deduction" type="number" min="0" step="0.01" inputmode="decimal"></label>
   <p id="s_net"></p><button id="s_save">Save</button><button type="button" id="s_cancel" class="alt">Cancel</button>
 </form>
+  <div id="stats" hidden></div>
+  <button id="more" class="alt" hidden>Show all HR tools</button>
+  <div id="tools">
   <div class="card"><b>Office location</b><br><small id="office"></small><label>Allowed distance (metres)<input id="radius" type="number" min="30" max="5000"></label>
     <button id="setloc">Set to my current location</button><br><small>Press this only while you are standing at the office.</small></div>
   <h3>Attendance</h3><input id="adate" type="date" aria-label="Attendance date"><div id="att"></div>
   <h3>Pending requests (<span id="pcount">0</span>)</h3><div id="pending"></div>
   <h3>Employees</h3><input id="search" placeholder="Search name, email or mobile" aria-label="Search"><div id="list"></div>
+</div>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -111,6 +115,7 @@ async function load(){
   $('radius').value = company.office_radius;
   if (!$('adate').value) $('adate').value = todayIST();
   await loadAttendance();
+  await loadStats();
 }
 
 let companies = [], editing = null;
@@ -184,6 +189,35 @@ async function loadAttendance(){
     }));
 }
 
+async function loadStats(){
+  const owner = me.role === 'owner', phone = matchMedia('(max-width:700px)').matches;
+  $('stats').hidden = !owner; $('more').hidden = !(owner && phone); $('tools').hidden = owner && phone;
+  $('more').textContent = 'Show all HR tools';
+  if (!owner) return;
+  const days = [...Array(7)].map((_, i) => new Date(Date.now() - (6-i)*864e5).toLocaleDateString('en-CA', {timeZone:'Asia/Kolkata'}));
+  const {data, error} = await db.from('attendance').select('employee_id,work_date,punch_type,field_work').gte('work_date', days[0]);
+  if (error) { $('stats').replaceChildren(el('small', 'Could not load analytics.')); return; }
+  const staff = people.filter(p => p.status==='active' && p.role!=='owner');
+  const ids = new Set(staff.map(p => p.id));
+  const ins = data.filter(a => a.punch_type==='in' && ids.has(a.employee_id));
+  const now = ins.filter(a => a.work_date === days[6]);
+  const sal = staff.map(p => salaries[p.id]).filter(Boolean);
+  const total = f => 'Rs ' + sal.reduce((t, x) => t + f(x), 0).toLocaleString('en-IN');
+  const card = (title, lines) => { const d = el('div', null, 'card'); d.append(el('b', title)); for (const t of lines) d.append(el('br'), el('small', t)); return d; };
+  const trend = card('Last 7 days attendance', []);
+  for (const day of days) {
+    const n = ins.filter(a => a.work_date === day).length;
+    const row = el('div'), bar = el('div');
+    bar.style.cssText = 'height:8px;border-radius:4px;background:#0f7f76;width:' + (staff.length ? Math.min(100, n*100/staff.length) : 0) + '%';
+    row.append(el('small', day.slice(5) + ' : ' + n + ' of ' + staff.length), bar); trend.append(row);
+  }
+  $('stats').replaceChildren(el('h3', 'Analytics'),
+    card('Today', ['Present: ' + now.length + ' of ' + staff.length, 'Not punched: ' + (staff.length - now.length), 'Field work: ' + now.filter(a => a.field_work).length]),
+    card('Team', ['Employees: ' + staff.filter(p => p.role==='employee').length, 'HR: ' + staff.filter(p => p.role==='hr').length, 'Pending requests: ' + people.filter(p => p.status==='pending').length]),
+    card('Monthly salary (' + sal.length + ' of ' + staff.length + ' set)', ['Gross: ' + total(gross), 'Deductions: ' + total(cut), 'Net payable: ' + total(x => gross(x) - cut(x))]),
+    trend);
+}
+
 function info(p){
   const d = el('div', null, 'card');
   d.append(el('b', p.full_name), el('br'), el('small', [p.email, p.phone, p.designation, p.role, p.status].filter(Boolean).join(' | ')), el('br'));
@@ -254,6 +288,7 @@ $('edit').onsubmit = async ev => { ev.preventDefault();
 $('again').onclick = load;
 $('arefresh').onclick = load;
 $('adate').onchange = loadAttendance;
+$('more').onclick = () => { $('tools').hidden = !$('tools').hidden; $('more').textContent = $('tools').hidden ? 'Show all HR tools' : 'Hide HR tools'; };
 $('setloc').onclick = () => {
   if (!navigator.geolocation) return alert('This browser has no location.');
   navigator.geolocation.getCurrentPosition(async pos => {

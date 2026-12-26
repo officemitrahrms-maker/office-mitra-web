@@ -11,6 +11,7 @@ button{padding:9px 14px;border:0;border-radius:8px;background:#0f7f76;color:#fff
 button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{color:#5b6b82}#msg{color:#b00020}
 </style></head><body>
 <header><b>Office <span>Mitra</span></b><button id="out" class="alt" hidden>Logout</button></header>
+<div id="viewer" hidden style="position:fixed;inset:0;background:#000d;z-index:9"><img id="viewimg" alt="Punch photo" style="width:100%;height:100%;object-fit:contain"></div>
 <main>
 <p id="msg" role="alert"></p>
 <form id="login" class="card" hidden>
@@ -55,6 +56,9 @@ button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{col
   <label>Other deduction<input id="s_other_deduction" type="number" min="0" step="0.01" inputmode="decimal"></label>
   <p id="s_net"></p><button id="s_save">Save</button><button type="button" id="s_cancel" class="alt">Cancel</button>
 </form>
+  <div class="card"><b>Office location</b><br><small id="office"></small><label>Allowed distance (metres)<input id="radius" type="number" min="30" max="5000"></label>
+    <button id="setloc">Set to my current location</button><br><small>Press this only while you are standing at the office.</small></div>
+  <h3>Attendance</h3><input id="adate" type="date" aria-label="Attendance date"><div id="att"></div>
   <h3>Pending requests (<span id="pcount">0</span>)</h3><div id="pending"></div>
   <h3>Employees</h3><input id="search" placeholder="Search name, email or mobile" aria-label="Search"><div id="list"></div>
 </section>
@@ -63,7 +67,9 @@ button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{col
 <script>
 const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co','sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo');
 const $ = id => document.getElementById(id);
-let me, people = [], salaries = {}, salFor = null;
+let me, people = [], salaries = {}, salFor = null, company = null;
+const todayIST = () => new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Kolkata'});
+const time = t => new Date(t).toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit'});
 // textContent only: names typed by employees must never run as HTML
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (label, fn, cls) => { const b = el('button', label, cls); b.onclick = async () => { b.disabled = true; await fn(); b.disabled = false; }; return b; };
@@ -94,7 +100,11 @@ async function load(){
   const sal = await db.from('salary_settings').select('*');
   if (sal.error) { $('msg').textContent = 'Could not load salary details.'; return; }
   salaries = Object.fromEntries(sal.data.map(x => [x.employee_id, x]));
-  people = e.data; show('dash'); render();
+  people = e.data; company = c.data; show('dash'); render();
+  $('office').textContent = company.office_lat == null ? 'Not set. Office staff cannot punch until you set it.' : 'Set: ' + company.office_lat.toFixed(5) + ', ' + company.office_lng.toFixed(5);
+  $('radius').value = company.office_radius;
+  if (!$('adate').value) $('adate').value = todayIST();
+  await loadAttendance();
 }
 
 let companies = [], editing = null;
@@ -147,6 +157,27 @@ function openSalary(p, approving){
   showNet(); $('sal').hidden = false; $('sal').scrollIntoView();
 }
 
+async function loadAttendance(){
+  const {data, error} = await db.from('attendance').select('*').eq('work_date', $('adate').value).order('punched_at');
+  if (error) { $('att').replaceChildren(el('small', 'Could not load attendance.')); return; }
+  const by = {}; for (const a of data) (by[a.employee_id] ||= []).push(a);
+  const staff = people.filter(p => p.status==='active' && p.role!=='owner');
+  $('att').replaceChildren(el('small', 'Present ' + staff.filter(p => by[p.id]).length + ' of ' + staff.length),
+    ...staff.map(p => {
+      const d = el('div', null, 'card');
+      d.append(el('b', p.full_name + (p.is_field ? ' (Field)' : '')));
+      if (!by[p.id]) d.append(el('br'), el('small', 'No punch'));
+      for (const a of by[p.id] || []) {
+        d.append(el('br'), el('small', (a.punch_type==='in' ? 'IN ' : 'OUT ') + time(a.punched_at)
+          + (a.distance_m == null ? '' : ' | ' + a.distance_m + ' m from office') + (a.mocked ? ' | FAKE GPS WARNING' : '')), el('br'),
+          btn('Photo', async () => { const r = await db.storage.from('punch-photos').createSignedUrl(a.photo_path, 120);
+            if (r.error) return alert('Could not open photo.'); $('viewimg').src = r.data.signedUrl; $('viewer').hidden = false; }, 'alt'),
+          btn('Map', () => window.open('https://www.google.com/maps?q=' + a.lat + ',' + a.lng, '_blank', 'noopener'), 'alt'));
+      }
+      return d;
+    }));
+}
+
 function info(p){
   const d = el('div', null, 'card');
   d.append(el('b', p.full_name), el('br'), el('small', [p.email, p.phone, p.designation, p.role, p.status].filter(Boolean).join(' | ')), el('br'));
@@ -175,6 +206,7 @@ function render(){
     const x = salaries[p.id];
     if (x) d.append(el('small', 'Gross Rs ' + gross(x).toLocaleString('en-IN') + ' | Deductions Rs ' + cut(x).toLocaleString('en-IN') + ' | Net Rs ' + (gross(x)-cut(x)).toLocaleString('en-IN')), el('br'));
     const editable = p.role==='employee' || (me.role==='owner' && p.role==='hr');
+    if (editable) d.append(btn(p.is_field ? 'Make office staff' : 'Make field staff', () => act(db.from('employees').update({is_field:!p.is_field}).eq('id', p.id)), 'alt'));
     if (editable || me.role==='owner') d.append(btn('Salary', () => openSalary(p, false)));
     if (me.role==='owner' && p.role!=='owner' && p.status==='active') {
       const to = p.role==='hr' ? 'employee' : 'hr';
@@ -215,6 +247,17 @@ $('edit').onsubmit = async ev => { ev.preventDefault();
   if (!$('msg').textContent) $('edit').hidden = true; };
 $('again').onclick = load;
 $('arefresh').onclick = load;
+$('adate').onchange = loadAttendance;
+$('setloc').onclick = () => {
+  if (!navigator.geolocation) return alert('This browser has no location.');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const c = pos.coords;
+    if (c.accuracy > 150) return alert('GPS is weak (' + Math.round(c.accuracy) + ' m). Try near a window or on a phone.');
+    if (confirm('Set office here? Accuracy ' + Math.round(c.accuracy) + ' m'))
+      await act(db.rpc('set_office_location', {p_lat:c.latitude, p_lng:c.longitude, p_radius:parseInt($('radius').value, 10) || 200}));
+  }, () => alert('Allow location permission and try again.'), {enableHighAccuracy:true, timeout:20000});
+};
+$('viewer').onclick = () => { $('viewer').hidden = true; };
 $('sal').oninput = showNet;
 $('s_cancel').onclick = () => { $('sal').hidden = true; };
 $('sal').onsubmit = async ev => { ev.preventDefault();

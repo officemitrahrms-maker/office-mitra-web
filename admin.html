@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Office Mitra</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f8f9f7;color:#0b2545}
+header{background:#0b2545;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header b span{color:#2bb8ac}main{max-width:900px;margin:auto;padding:16px}
+.card{background:#fff;border:1px solid #e1e5ea;border-radius:10px;padding:14px;margin-bottom:10px}
+input{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 10px;border:1px solid #c5ccd6;border-radius:8px;font-size:16px}
+button{padding:9px 14px;border:0;border-radius:8px;background:#0f7f76;color:#fff;font-size:15px;margin:6px 6px 0 0;cursor:pointer}
+button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{color:#5b6b82}#msg{color:#b00020}
+</style></head><body>
+<header><b>Office <span>Mitra</span></b><button id="out" class="alt" hidden>Logout</button></header>
+<div id="viewer" hidden style="position:fixed;inset:0;background:#000d;z-index:9"><img id="viewimg" alt="Punch photo" style="width:100%;height:100%;object-fit:contain"></div>
+<main>
+<p id="msg" role="alert"></p>
+<form id="login" class="card" hidden>
+  <label>Email<input id="email" type="email" required autocomplete="username"></label>
+  <label>Password<input id="pass" type="password" required autocomplete="current-password"></label>
+  <button>Login</button>
+  <button type="button" id="signup" class="alt">New company? Create account</button>
+  <br><small>New account: enter email and a new password (8+ characters), then press Create account.</small>
+</form>
+<form id="reg" class="card" hidden>
+  <b>Register your company</b>
+  <label>Company name<input id="rname" required></label>
+  <label>Your name<input id="oname" required></label>
+  <label>Mobile number<input id="rphone" type="tel" required></label>
+  <label>City<input id="rcity" required></label>
+  <button>Send for approval</button>
+</form>
+<section id="wait" class="card" hidden><b>Waiting for approval</b><p id="waittext"></p><button id="again" class="alt">Refresh</button></section>
+<section id="admin" hidden><h3>Companies (Super Admin)</h3><div class="card" id="summary"></div>
+<input id="asearch" placeholder="Search company, owner or city" aria-label="Search companies"><button id="arefresh" class="alt">Refresh</button>
+<form id="edit" class="card" hidden><b>Edit company</b>
+  <label>Company name<input id="f_name" required></label>
+  <label>Mobile<input id="f_phone" type="tel"></label>
+  <label>City<input id="f_city"></label>
+  <label>Address<input id="f_address"></label>
+  <label>Headcount limit<input id="f_limit" type="number" min="1" list="plans" required></label>
+  <datalist id="plans"><option value="50"><option value="100"><option value="200"><option value="500"></datalist>
+  <label>Price per employee per month (Rs)<input id="f_price" type="number" min="0" step="0.01" required></label>
+  <label>Subscription valid till<input id="f_till" type="date"></label>
+  <button>Save</button><button type="button" id="cancel" class="alt">Cancel</button>
+</form>
+<div id="companies"></div></section>
+<section id="dash" hidden>
+  <div class="card"><b id="cname"></b><br>Company code: <b id="ccode"></b><br><button id="refresh" class="alt">Refresh</button></div>
+  <form id="sal" class="card" hidden><b id="s_title"></b><br><small>Monthly amounts in Rs</small>
+  <label>Basic<input id="s_basic" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+  <label>HRA<input id="s_hra" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Other allowance<input id="s_allowance" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>PF deduction<input id="s_pf" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>PT deduction<input id="s_pt" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Insurance deduction<input id="s_insurance" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Other deduction<input id="s_other_deduction" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <p id="s_net"></p><button id="s_save">Save</button><button type="button" id="s_cancel" class="alt">Cancel</button>
+</form>
+  <div class="card"><b>Office location</b><br><small id="office"></small><label>Allowed distance (metres)<input id="radius" type="number" min="30" max="5000"></label>
+    <button id="setloc">Set to my current location</button><br><small>Press this only while you are standing at the office.</small></div>
+  <h3>Attendance</h3><input id="adate" type="date" aria-label="Attendance date"><div id="att"></div>
+  <h3>Pending requests (<span id="pcount">0</span>)</h3><div id="pending"></div>
+  <h3>Employees</h3><input id="search" placeholder="Search name, email or mobile" aria-label="Search"><div id="list"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// admin.html is the Super Admin site, every other page is the company HR site
+const ADMIN = location.pathname.endsWith('admin.html');
+const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co','sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo',
+  {auth:{storageKey: ADMIN ? 'om-admin' : 'om-hr'}});
+const $ = id => document.getElementById(id);
+let me, people = [], salaries = {}, salFor = null, company = null;
+const todayIST = () => new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Kolkata'});
+const time = t => new Date(t).toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit'});
+// textContent only: names typed by employees must never run as HTML
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (label, fn, cls) => { const b = el('button', label, cls); b.onclick = async () => { b.disabled = true; await fn(); b.disabled = false; }; return b; };
+function show(view){ for (const v of ['login','reg','wait','dash']) $(v).hidden = v!==view; $('out').hidden = view==='login'; if (view==='login') $('admin').hidden = true; }
+async function act(promise){ const {error} = await promise; $('msg').textContent = error ? 'Could not do that: ' + error.message : ''; await load(); }
+
+async function load(){
+  const {data:{session}} = await db.auth.getSession();
+  if (!session) return show('login');
+  if (ADMIN) {
+    const admin = await db.rpc('is_platform_admin');
+    show('none'); $('admin').hidden = !admin.data;
+    if (admin.data) await loadAdmin(); else $('msg').textContent = 'This account is not Super Admin.';
+    return;
+  }
+  const mine = await db.from('employees').select('*').eq('user_id', session.user.id).limit(1).maybeSingle();
+  if (mine.error) { $('msg').textContent = 'Could not load. Check internet.'; return; }
+  if (!mine.data) return show('reg');
+  if (mine.data.status!=='active' || !['owner','hr'].includes(mine.data.role)) { show('none'); $('msg').textContent = 'This account does not have HR access.'; return; }
+  const comp = await db.from('companies').select('*').eq('id', mine.data.company_id).single();
+  if (comp.data && comp.data.status!=='active') {
+    show('wait');
+    $('waittext').textContent = comp.data.name + (comp.data.status==='pending' ? ' is waiting for Office Mitra approval.' : ' is suspended. Contact Office Mitra.');
+    return;
+  }
+  me = mine.data;
+  const c = await db.from('companies').select('*').eq('id', me.company_id).single();
+  const e = await db.from('employees').select('*').eq('company_id', me.company_id).order('full_name');
+  if (c.error || e.error) { $('msg').textContent = 'Could not load. Check internet.'; return; }
+  $('cname').textContent = c.data.name; $('ccode').textContent = c.data.company_code;
+  const sal = await db.from('salary_settings').select('*');
+  if (sal.error) { $('msg').textContent = 'Could not load salary details.'; return; }
+  salaries = Object.fromEntries(sal.data.map(x => [x.employee_id, x]));
+  people = e.data; company = c.data; show('dash'); render();
+  $('office').textContent = company.office_lat == null ? 'Not set. Office staff cannot punch until you set it.' : 'Set: ' + company.office_lat.toFixed(5) + ', ' + company.office_lng.toFixed(5);
+  $('radius').value = company.office_radius;
+  if (!$('adate').value) $('adate').value = todayIST();
+  await loadAttendance();
+}
+
+let companies = [], editing = null;
+const today = () => new Date().toLocaleDateString('en-CA');
+const rs = n => 'Rs ' + Number(n).toLocaleString('en-IN');
+async function loadAdmin(){
+  const {data, error} = await db.rpc('admin_companies');
+  if (error) { $('msg').textContent = 'Could not load companies.'; return; }
+  companies = data; renderAdmin();
+}
+function subState(c){ return !c.valid_till ? 'No end date set' : c.valid_till < today() ? 'EXPIRED on ' + c.valid_till : 'Valid till ' + c.valid_till; }
+function renderAdmin(){
+  const live = companies.filter(c => c.status==='active');
+  $('summary').textContent = 'Companies: ' + companies.length + ' | Active: ' + live.length + ' | Pending: ' + companies.filter(c => c.status==='pending').length
+    + ' | Headcount: ' + live.reduce((t,c) => t + c.active_count, 0) + ' | Monthly billing: ' + rs(live.reduce((t,c) => t + c.active_count * c.price_per_employee, 0));
+  const set = (c, status) => act(db.rpc('admin_set_company', {cid:c.id, new_status:status, new_limit:c.employee_limit}));
+  const q = $('asearch').value.toLowerCase();
+  $('companies').replaceChildren(...companies.filter(c => [c.name,c.owner_name,c.owner_email,c.city].join(' ').toLowerCase().includes(q)).map(c => {
+    const d = el('div', null, 'card');
+    const line = t => d.append(el('br'), el('small', t));
+    d.append(el('b', c.name + ' (' + c.status + ')'));
+    line('Code: ' + c.company_code);
+    line('Owner: ' + [c.owner_name, c.owner_email, c.phone].filter(Boolean).join(', '));
+    line([c.city, c.address].filter(Boolean).join(', ') || 'No address');
+    line('Headcount: ' + c.active_count + ' / ' + c.employee_limit + ' (pending ' + c.pending_count + ')');
+    line('Monthly: ' + rs(c.active_count * c.price_per_employee) + ' at ' + rs(c.price_per_employee) + ' per employee. ' + subState(c));
+    d.append(el('br'));
+    const next = c.status==='active' ? 'suspended' : 'active';
+    const label = c.status==='pending' ? 'Approve' : next==='active' ? 'Activate' : 'Suspend';
+    d.append(btn(label, () => confirm(label + ' ' + c.name + '?') ? set(c, next) : null), btn('Edit', () => openEdit(c), 'alt'));
+    return d;
+  }));
+}
+function openEdit(c){
+  editing = c.id;
+  for (const [id, v] of [['f_name',c.name],['f_phone',c.phone],['f_city',c.city],['f_address',c.address],['f_limit',c.employee_limit],['f_price',c.price_per_employee],['f_till',c.valid_till]]) $(id).value = v ?? '';
+  $('edit').hidden = false; $('edit').scrollIntoView();
+}
+
+const KEYS = ['basic','hra','allowance','pf','pt','insurance','other_deduction'];
+const gross = x => Number(x.basic||0) + Number(x.hra||0) + Number(x.allowance||0);
+const cut = x => Number(x.pf||0) + Number(x.pt||0) + Number(x.insurance||0) + Number(x.other_deduction||0);
+const readSalary = () => Object.fromEntries(KEYS.map(k => [k, Number($('s_'+k).value || 0)]));
+function showNet(){ const x = readSalary(); $('s_net').textContent = 'Net monthly: Rs ' + (gross(x)-cut(x)).toLocaleString('en-IN'); }
+function openSalary(p, approving){
+  salFor = {id:p.id, approving};
+  $('s_title').textContent = (approving ? 'Approve ' : 'Salary of ') + p.full_name;
+  $('s_save').textContent = approving ? 'Approve and save' : 'Save salary';
+  for (const k of KEYS) $('s_'+k).value = salaries[p.id]?.[k] ?? '';
+  showNet(); $('sal').hidden = false; $('sal').scrollIntoView();
+}
+
+async function loadAttendance(){
+  const {data, error} = await db.from('attendance').select('*').eq('work_date', $('adate').value).order('punched_at');
+  if (error) { $('att').replaceChildren(el('small', 'Could not load attendance.')); return; }
+  const by = {}; for (const a of data) (by[a.employee_id] ||= []).push(a);
+  const staff = people.filter(p => p.status==='active' && p.role!=='owner');
+  $('att').replaceChildren(el('small', 'Present ' + staff.filter(p => by[p.id]).length + ' of ' + staff.length),
+    ...staff.map(p => {
+      const d = el('div', null, 'card');
+      d.append(el('b', p.full_name + (p.is_field ? ' (Field)' : '')));
+      if (!by[p.id]) d.append(el('br'), el('small', 'No punch'));
+      for (const a of by[p.id] || []) {
+        d.append(el('br'), el('small', (a.punch_type==='in' ? 'IN ' : 'OUT ') + time(a.punched_at)
+          + (a.distance_m == null ? '' : ' | ' + a.distance_m + ' m from office') + (a.mocked ? ' | FAKE GPS WARNING' : '')), el('br'),
+          btn('Photo', async () => { const r = await db.storage.from('punch-photos').createSignedUrl(a.photo_path, 120);
+            if (r.error) return alert('Could not open photo.'); $('viewimg').src = r.data.signedUrl; $('viewer').hidden = false; }, 'alt'),
+          btn('Map', () => window.open('https://www.google.com/maps?q=' + a.lat + ',' + a.lng, '_blank', 'noopener'), 'alt'));
+      }
+      return d;
+    }));
+}
+
+function info(p){
+  const d = el('div', null, 'card');
+  d.append(el('b', p.full_name), el('br'), el('small', [p.email, p.phone, p.designation, p.role, p.status].filter(Boolean).join(' | ')), el('br'));
+  return d;
+}
+
+function render(){
+  const pending = people.filter(p => p.status==='pending');
+  $('pcount').textContent = pending.length;
+  $('pending').replaceChildren(...pending.map(p => {
+    const d = info(p);
+    const old = people.find(o => o.id!==p.id && o.status!=='pending' && o.role==='employee' && o.email && o.email===p.email);
+    if (old) {
+      d.append(el('small', 'An employee with this email already exists (' + old.full_name + '). Confirm it is the same person before linking.'), el('br'),
+        btn('Same person, new phone', () => confirm('Move login to the old record of ' + old.full_name + '?') ? act(db.rpc('approve_employee', {request_id:p.id, old_id:old.id})) : null));
+    } else {
+      d.append(btn('Approve + Salary', () => openSalary(p, true)));
+    }
+    d.append(btn('Reject', () => confirm('Reject ' + p.full_name + '?') ? act(db.from('employees').update({status:'inactive'}).eq('id', p.id)) : null, 'alt'));
+    return d;
+  }));
+  if (!pending.length) $('pending').append(el('small', 'No pending requests.'));
+  const q = $('search').value.toLowerCase();
+  $('list').replaceChildren(...people.filter(p => p.status!=='pending' && [p.full_name,p.email,p.phone].join(' ').toLowerCase().includes(q)).map(p => {
+    const d = info(p);
+    const x = salaries[p.id];
+    if (x) d.append(el('small', 'Gross Rs ' + gross(x).toLocaleString('en-IN') + ' | Deductions Rs ' + cut(x).toLocaleString('en-IN') + ' | Net Rs ' + (gross(x)-cut(x)).toLocaleString('en-IN')), el('br'));
+    const editable = p.role==='employee' || (me.role==='owner' && p.role==='hr');
+    if (editable) d.append(btn(p.is_field ? 'Make office staff' : 'Make field staff', () => act(db.from('employees').update({is_field:!p.is_field}).eq('id', p.id)), 'alt'));
+    if (editable || me.role==='owner') d.append(btn('Salary', () => openSalary(p, false)));
+    if (me.role==='owner' && p.role!=='owner' && p.status==='active') {
+      const to = p.role==='hr' ? 'employee' : 'hr';
+      d.append(btn(to==='hr' ? 'Make HR' : 'Remove HR', () => confirm(p.full_name + ': change role to ' + to + '?') ? act(db.from('employees').update({role:to}).eq('id', p.id)) : null, 'alt'));
+    }
+    if (editable) {
+      d.append(btn('Designation', () => { const v = prompt('Designation', p.designation || ''); return v===null ? null : act(db.from('employees').update({designation:v.trim()}).eq('id', p.id)); }, 'alt'));
+      const next = p.status==='active' ? 'inactive' : 'active';
+      d.append(btn(next==='active' ? 'Activate' : 'Deactivate', () => confirm((next==='active'?'Activate ':'Deactivate ') + p.full_name + '?') ? act(db.from('employees').update({status:next}).eq('id', p.id)) : null, 'alt'));
+    }
+    return d;
+  }));
+}
+
+$('login').onsubmit = async ev => {
+  ev.preventDefault(); $('msg').textContent = '';
+  const {error} = await db.auth.signInWithPassword({email:$('email').value.trim(), password:$('pass').value});
+  if (error) $('msg').textContent = 'Wrong email or password.'; else await load();
+};
+$('signup').onclick = async () => {
+  $('msg').textContent = '';
+  const email = $('email').value.trim(), password = $('pass').value;
+  if (!email || password.length < 8) { $('msg').textContent = 'Enter email and a password of 8 or more characters.'; return; }
+  const {data, error} = await db.auth.signUp({email, password});
+  if (error) $('msg').textContent = 'Could not create account: ' + error.message;
+  else if (!data.session) $('msg').textContent = 'Account created. Confirm it from your email, then login.';
+  else await load();
+};
+$('reg').onsubmit = async ev => { ev.preventDefault(); const {error} = await db.rpc('register_company', {company_name:$('rname').value.trim(), owner_name:$('oname').value.trim()});
+  if (!error) await db.rpc('set_company_contact', {p_phone:$('rphone').value.trim(), p_city:$('rcity').value.trim()});
+  $('msg').textContent = error ? 'Could not register: ' + error.message : ''; await load(); };
+$('asearch').oninput = renderAdmin;
+$('cancel').onclick = () => { $('edit').hidden = true; };
+$('edit').onsubmit = async ev => { ev.preventDefault();
+  const v = id => $(id).value.trim();
+  await act(db.rpc('admin_update_company', {cid:editing, p_name:v('f_name'), p_phone:v('f_phone'), p_city:v('f_city'), p_address:v('f_address'),
+    p_limit:+v('f_limit'), p_price:+v('f_price'), p_valid_till:v('f_till') || null}));
+  if (!$('msg').textContent) $('edit').hidden = true; };
+$('again').onclick = load;
+$('arefresh').onclick = load;
+$('adate').onchange = loadAttendance;
+$('setloc').onclick = () => {
+  if (!navigator.geolocation) return alert('This browser has no location.');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const c = pos.coords;
+    if (c.accuracy > 150) return alert('GPS is weak (' + Math.round(c.accuracy) + ' m). Try near a window or on a phone.');
+    if (confirm('Set office here? Accuracy ' + Math.round(c.accuracy) + ' m'))
+      await act(db.rpc('set_office_location', {p_lat:c.latitude, p_lng:c.longitude, p_radius:parseInt($('radius').value, 10) || 200}));
+  }, () => alert('Allow location permission and try again.'), {enableHighAccuracy:true, timeout:20000});
+};
+$('viewer').onclick = () => { $('viewer').hidden = true; };
+$('sal').oninput = showNet;
+$('s_cancel').onclick = () => { $('sal').hidden = true; };
+$('sal').onsubmit = async ev => { ev.preventDefault();
+  const x = readSalary();
+  if (cut(x) > gross(x)) { alert('Deductions are more than earnings.'); return; }
+  $('s_save').disabled = true;
+  await act(salFor.approving ? db.rpc('approve_with_salary', {request_id:salFor.id, s:x}) : db.rpc('save_salary', {emp:salFor.id, s:x}));
+  $('s_save').disabled = false;
+  if (!$('msg').textContent) $('sal').hidden = true; else alert($('msg').textContent);
+};
+$('out').onclick = async () => { $('sal').hidden = true; $('edit').hidden = true; await db.auth.signOut(); $('msg').textContent=''; show('login'); };
+$('refresh').onclick = load;
+$('search').oninput = render;
+const title = ADMIN ? 'Super Admin' : 'HR';
+document.title = 'Office Mitra ' + title;
+document.querySelector('header b').append(' | ' + title);
+if (ADMIN) { $('signup').hidden = true; $('login').querySelectorAll('br, small').forEach(x => x.remove()); }
+load();
+</script></body></html>

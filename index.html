@@ -65,7 +65,10 @@ button.alt{background:#e7ebef;color:#0b2545}button:disabled{opacity:.5}small{col
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co','sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo');
+// admin.html is the Super Admin site, every other page is the company HR site
+const ADMIN = location.pathname.endsWith('admin.html');
+const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co','sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo',
+  {auth:{storageKey: ADMIN ? 'om-admin' : 'om-hr'}});
 const $ = id => document.getElementById(id);
 let me, people = [], salaries = {}, salFor = null, company = null;
 const todayIST = () => new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Kolkata'});
@@ -79,12 +82,15 @@ async function act(promise){ const {error} = await promise; $('msg').textContent
 async function load(){
   const {data:{session}} = await db.auth.getSession();
   if (!session) return show('login');
-  const admin = await db.rpc('is_platform_admin');
-  $('admin').hidden = !admin.data;
-  if (admin.data) await loadAdmin();
+  if (ADMIN) {
+    const admin = await db.rpc('is_platform_admin');
+    show('none'); $('admin').hidden = !admin.data;
+    if (admin.data) await loadAdmin(); else $('msg').textContent = 'This account is not Super Admin.';
+    return;
+  }
   const mine = await db.from('employees').select('*').eq('user_id', session.user.id).limit(1).maybeSingle();
   if (mine.error) { $('msg').textContent = 'Could not load. Check internet.'; return; }
-  if (!mine.data) return show(admin.data ? 'none' : 'reg');
+  if (!mine.data) return show('reg');
   if (mine.data.status!=='active' || !['owner','hr'].includes(mine.data.role)) { show('none'); $('msg').textContent = 'This account does not have HR access.'; return; }
   const comp = await db.from('companies').select('*').eq('id', mine.data.company_id).single();
   if (comp.data && comp.data.status!=='active') {
@@ -271,5 +277,9 @@ $('sal').onsubmit = async ev => { ev.preventDefault();
 $('out').onclick = async () => { $('sal').hidden = true; $('edit').hidden = true; await db.auth.signOut(); $('msg').textContent=''; show('login'); };
 $('refresh').onclick = load;
 $('search').oninput = render;
+const title = ADMIN ? 'Super Admin' : 'HR';
+document.title = 'Office Mitra ' + title;
+document.querySelector('header b').append(' | ' + title);
+if (ADMIN) { $('signup').hidden = true; $('login').querySelectorAll('br, small').forEach(x => x.remove()); }
 load();
 </script></body></html>

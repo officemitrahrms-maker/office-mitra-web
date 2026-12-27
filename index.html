@@ -285,6 +285,7 @@ function render(){
     if (editable) d.append(btn(p.is_field ? 'Make office staff' : 'Make field staff', () => act(db.from('employees').update({is_field:!p.is_field}).eq('id', p.id)), 'alt'));
     if (editable && p.status==='active') d.append(shiftSelect(p));
     if (editable || me.role==='owner') d.append(btn('Salary', () => openSalary(p, false)));
+    if (editable && p.role==='employee' && p.status==='active') d.append(btn('Reset PIN', () => confirm('Reset PIN of ' + p.full_name + '? They can then log in and choose a new PIN within 24 hours.') ? act(db.rpc('reset_pin', {emp:p.id})) : null, 'alt'));
     if (me.role==='owner' && p.role!=='owner' && p.status==='active') {
       const to = p.role==='hr' ? 'employee' : 'hr';
       d.append(btn(to==='hr' ? 'Make HR' : 'Remove HR', () => confirm(p.full_name + ': change role to ' + to + '?') ? act(db.from('employees').update({role:to}).eq('id', p.id)) : null, 'alt'));

@@ -9,9 +9,11 @@
 <div class="phone">
 <div class="login" id="boot" style="align-items:center"><img src="logo.png" alt="Office Mitra" class="logo"><p id="bootmsg">Loading...</p><button class="btn hide" id="bootbtn" onclick="load()">Try again</button></div>
 
-<div class="login hide" id="login"><img src="logo.png" alt="Office Mitra" class="logo"><div style="color:#dce5ff;margin-top:10px">Workforce, made simpler.</div><div class="loginbox"><h2 style="margin:0">Welcome</h2><p class="muted small">Enter your details. HR will approve your request.</p><div class="field"><label>Your Name</label><input id="jname" autocomplete="name"></div><div class="field"><label>Email</label><input id="jemail" type="email" autocomplete="email"></div><div class="field"><label>Company Code</label><input id="code" autocapitalize="characters"></div><div class="field"><label>Company Code again</label><input id="code2" autocapitalize="characters"></div><button class="btn full" id="joinbtn" onclick="join()">Send Request to HR →</button></div></div>
+<div class="login hide" id="login"><img src="logo.png" alt="Office Mitra" class="logo"><div style="color:#dce5ff;margin-top:10px">Workforce, made simpler.</div><div class="loginbox"><h2 style="margin:0">Welcome</h2><p class="muted small">New here? HR will approve your request. Already approved? Use the same email and PIN.</p><div class="field"><label>Your Name</label><input id="jname" autocomplete="name"></div><div class="field"><label>Email</label><input id="jemail" type="email" autocomplete="email"></div><div class="field"><label>Company Code</label><input id="code" autocapitalize="characters"></div><div class="field"><label>Company Code again</label><input id="code2" autocapitalize="characters"></div><div class="field"><label>Your 4 digit PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits"></div><div class="field hide" id="otpbox"><label>Code sent to your email</label><input id="otp" inputmode="numeric" maxlength="10" autocomplete="one-time-code"></div><button class="btn full" id="joinbtn" onclick="join()">Continue →</button></div></div>
 
-<div class="login hide" id="wait"><img src="logo.png" alt="Office Mitra" class="logo"><div class="loginbox" style="text-align:center"><h2 style="margin:0" id="wtitle"></h2><p class="muted" id="wtext"></p><button class="btn full" onclick="load()">Refresh Status</button></div></div>
+<div class="login hide" id="setpin"><img src="logo.png" alt="Office Mitra" class="logo"><div class="loginbox"><h2 style="margin:0">Create your PIN</h2><p class="muted small">You will need it if you reinstall the app or change your phone.</p><div class="field"><label>New 4 digit PIN</label><input id="pin1" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits"></div><div class="field"><label>PIN again</label><input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits"></div><button class="btn full" onclick="savePin(this)">Save PIN</button></div></div>
+
+<div class="login hide" id="wait"><img src="logo.png" alt="Office Mitra" class="logo"><div class="loginbox" style="text-align:center"><h2 style="margin:0" id="wtitle"></h2><p class="muted" id="wtext"></p><button class="btn full" onclick="load()">Refresh Status</button><button class="btn light full" style="margin-top:8px" onclick="switchLogin()">Use a different login</button></div></div>
 
 <div id="app" class="hide"><header><div class="top"><div class="brand">Office <span>Mitra</span></div><div class="row"><div class="avatar bell" onclick="go('notifications')" aria-label="Notifications">🔔<i id="badge" class="badge hide" style="font-style:normal"></i></div><div onclick="go('profile')" class="avatar" data-f="initial"></div></div></div><div class="greet"><span data-f="greet"></span><b data-f="hello"></b><span data-f="sub"></span></div></header><main>
 
@@ -46,7 +48,7 @@ const IST = 'Asia/Kolkata';
 const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co', 'sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo', {auth: {storageKey: 'om-emp'}});
 let me = null, company = null, salary = null, days = {}, busy = false, tt;
 
-const show = id => ['boot','login','wait','app'].forEach(x => $(x).classList.toggle('hide', x !== id));
+const show = id => ['boot','login','setpin','wait','app'].forEach(x => $(x).classList.toggle('hide', x !== id));
 const set = (f, v) => document.querySelectorAll(`[data-f="${f}"]`).forEach(e => e.textContent = v);
 const ymd = d => d.toLocaleDateString('en-CA', {timeZone: IST});
 const fmt = (d, o) => d.toLocaleDateString('en-GB', {timeZone: IST, ...o});
@@ -100,26 +102,57 @@ async function load() {
     $('wtext').textContent = me.status === 'pending' ? 'Your request has been sent. The app opens as soon as HR approves it.' : 'Please contact your HR.';
     return show('wait');
   }
+  const has = await db.rpc('has_pin');
+  if (has.data === false) return show('setpin');
   render(); show('app');
 }
 
+const LOGIN = {bad_code: 'Company code is wrong', wrong_pin: 'Wrong PIN', locked: 'Login locked. Ask HR to reset your PIN.',
+  ask_hr: 'Ask HR to press "Reset PIN" for you, then try again.', need_otp: 'Verify your email first'};
+let otpFor = '';
 async function join() {
-  const name = $('jname').value.trim(), email = $('jemail').value.trim(), code = $('code').value.trim().toUpperCase();
+  const name = $('jname').value.trim(), email = $('jemail').value.trim().toLowerCase(), code = $('code').value.trim().toUpperCase(), pin = $('pin').value.trim();
   if (!name) return toast('Enter your name');
   if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Enter a valid email');
   if (!code) return toast('Enter the company code');
   if (code !== $('code2').value.trim().toUpperCase()) return toast('Company codes do not match');
+  if (!/^\d{4}$/.test(pin)) return toast('Enter a 4 digit PIN');
   $('joinbtn').disabled = true;
   try {
-    const {data: {session}} = await db.auth.getSession();
-    if (!session) check(await db.auth.signInAnonymously());
-    check(await db.rpc('join_company', {code, employee_name: name, employee_email: email}));
+    let {data: {session: first}} = await db.auth.getSession();
+    if (!first) check(await db.auth.signInAnonymously());
+    if (check(await db.rpc('otp_required'))) {
+      const {data: {session}} = await db.auth.getSession();
+      if (session?.user?.email !== email) {
+        if (otpFor !== email) {
+          check(await db.auth.signInWithOtp({email}));
+          otpFor = email; $('otpbox').classList.remove('hide'); toast('Code sent. Check your email.');
+          return;
+        }
+        const r = await db.auth.verifyOtp({email, token: $('otp').value.trim(), type: 'email'});
+        if (r.error) return toast('Wrong or expired code');
+      }
+    }
+    const result = check(await db.rpc('app_login', {p_code: code, p_name: name, p_email: email, p_pin: pin}));
+    if (result !== 'ok') return toast(LOGIN[result] || 'Could not log in');
+    ['pin', 'otp'].forEach(id => $(id).value = ''); otpFor = ''; $('otpbox').classList.add('hide');
     await load();
   } catch (e) {
-    toast(String(e.message).includes('invalid company code') ? 'Company code is wrong' : 'Something went wrong. Check details and internet.');
-  }
-  $('joinbtn').disabled = false;
+    otpFor = '';
+    toast('Something went wrong. Check details and internet.');
+  } finally { $('joinbtn').disabled = false; }
 }
+async function savePin(b) {
+  const p = $('pin1').value.trim();
+  if (!/^\d{4}$/.test(p)) return toast('Enter 4 digits');
+  if (p !== $('pin2').value.trim()) return toast('PINs do not match');
+  b.disabled = true;
+  const r = await db.rpc('set_pin', {p_pin: p});
+  b.disabled = false;
+  if (r.error) return toast('Could not save. Check your internet.');
+  toast('PIN saved'); await load();
+}
+async function switchLogin() { await db.auth.signOut(); me = null; show('login'); }
 
 function renderPunch() {
   const t = days[ymd(new Date())] || {};

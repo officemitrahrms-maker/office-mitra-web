@@ -1,535 +1,659 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Office Mitra</title>
+<title>Office Mitra HR</title><link rel="icon" href="icon.png">
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#f8f9f7;color:#0b2545}
-header{background:#0b2545;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
-header b span{color:#2bb8ac}main{max-width:900px;margin:auto;padding:16px}
-.card{background:#fff;border:1px solid #e1e5ea;border-radius:10px;padding:14px;margin-bottom:10px}
-input{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 10px;border:1px solid #c5ccd6;border-radius:8px;font-size:16px}
-button{padding:9px 14px;border:0;border-radius:8px;background:#0f7f76;color:#fff;font-size:15px;margin:6px 6px 0 0;cursor:pointer}
-button.alt{background:#e7ebef;color:#0b2545}button.on{background:#0b2545;color:#fff}select,textarea{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 10px;border:1px solid #c5ccd6;border-radius:8px;font-size:16px;font-family:inherit;background:#fff}label.chk{display:inline-block;margin:4px 12px 8px 0}label.chk input{width:auto;margin:0 4px 0 0}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #e1e5ea;padding:6px;text-align:left;vertical-align:top}td input{width:90px;margin:0}.scroll{overflow-x:auto}#tabs{display:flex;flex-wrap:wrap}button:disabled{opacity:.5}small{color:#5b6b82}#msg{color:#b00020}
+:root{--navy:#10224a;--blue:#2563eb;--teal:#0f9f8f;--bg:#eef6fd;--line:#e3e9f1;--muted:#66758f;--ink:#152033}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+input,select,textarea{font:inherit;padding:9px 11px;border:1px solid #cbd5e3;border-radius:9px;background:#fff;color:var(--ink);max-width:100%}
+input,textarea{width:100%}input[type=date],input[type=month],input[type=time],input[type=number],input[type=checkbox]{width:auto}textarea{min-height:70px}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:10px}label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px;font-weight:400}
+button{font:600 13px system-ui,sans-serif;padding:8px 14px;border:1px solid var(--blue);border-radius:9px;background:var(--blue);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--blue)}button.ok{background:var(--teal);border-color:var(--teal)}button.bad{background:#fff;color:#c0362c;border-color:#e3b4b0}button:disabled{opacity:.5}
+.auth{max-width:420px;margin:40px auto;padding:0 16px}.auth .card{padding:22px}.auth img{display:block;width:96px;margin:0 auto 12px;border-radius:20px}.auth button{width:100%;margin-top:8px}
+#msg{color:#b00020;text-align:center;margin:8px}#msg:empty{display:none}label>input[type=checkbox]{display:inline-block;width:auto;margin:0 4px 0 0}.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding-top:10px;color:var(--muted)}
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:#fff;border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;font-size:19px;font-weight:800;color:var(--navy);padding:0 8px 18px}.brand img{width:34px;height:34px;border-radius:9px}
+nav button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--ink);font-size:15px;font-weight:500;padding:11px 12px;border-radius:10px}
+nav button.on{background:#dbeafe;color:var(--navy);font-weight:700}nav .count{margin-left:auto;background:#e5484d;color:#fff;border-radius:20px;padding:0 7px;font-size:11px}
+nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:10px 20px;position:sticky;top:0;z-index:3}
+header .co{margin-right:auto;min-width:0}header .co b{display:block}header .co small{color:var(--muted)}
+.avatar{width:36px;height:36px;border-radius:50%;background:#dbeafe;color:var(--navy);display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.bell{position:relative;background:#fff;border:1px solid var(--line);color:var(--ink)}.bell i{position:absolute;top:-6px;right:-6px;background:#e5484d;color:#fff;border-radius:20px;font:700 10px/17px system-ui;min-width:17px}
+main{padding:20px;min-width:0}h1{font-size:24px;margin:0 0 14px}h3{margin:0 0 12px;font-size:16px}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}.head h1{margin:0}.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #10224a0d}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}.grid>.card{margin:0}.grid{margin-bottom:14px}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}.stats .stat{margin:0;text-align:center}
+.glance{display:grid;grid-template-columns:1fr 1fr;gap:10px}.glance .stat{margin:0;box-shadow:none}
+.stat small{color:var(--muted);display:block}.stat b{font-size:26px;display:block;margin-top:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{background:#f3f6fa;text-align:left;font-size:13px;padding:10px}td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}td button{margin-right:4px;padding:6px 10px}
+.pill{display:inline-block;padding:3px 10px;border-radius:8px;font-weight:700;font-size:12px;background:#e8eef6;color:#3d4c66;border:1px solid #d3dce9}
+.pill.g{background:#d9f5e6;color:#11754a;border-color:#a8e2c5}.pill.y{background:#fdf0cc;color:#8a5a00;border-color:#f2d98d}.pill.r{background:#fbdcda;color:#a8271f;border-color:#f1b3af}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row>div:first-child{min-width:0;overflow-wrap:anywhere}.row small{display:block;color:var(--muted)}.row .tools{flex:none}
+.list{max-height:290px;overflow-y:auto}.empty{color:var(--muted)}
+.donut{width:180px;height:180px;border-radius:50%;margin:4px auto 12px;position:relative}.donut::after{content:attr(data-mid);position:absolute;inset:38px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-size:12px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.bar{height:8px;border-radius:4px;background:var(--teal)}
+#modal{position:fixed;inset:0;background:#0b1530aa;z-index:10;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:30px 12px}
+#modal .box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:560px}#modal .box.wide{max-width:980px}#modal img{max-width:100%;border-radius:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}.two input{width:100%}
+#menu{display:none}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(max-width:700px){#app{display:block}aside{position:static;height:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:4px 8px;justify-content:space-between}.brand span{margin-right:auto}#menu{display:block}aside:not(.open) nav{display:none}header{position:static;padding:10px 12px}header .who{display:none}main{padding:12px}.two{grid-template-columns:1fr}}
+@media print{aside,header,.head .tools,#app{display:none!important}#modal{position:static;background:none;padding:0}#modal .box{max-width:none;padding:0}#modal .noprint{display:none}}
 </style></head><body>
-<header><b>Office <span>Mitra</span></b><button id="out" class="alt" hidden>Logout</button></header>
-<div id="viewer" hidden style="position:fixed;inset:0;background:#000d;z-index:9"><img id="viewimg" alt="Punch photo" style="width:100%;height:100%;object-fit:contain"></div>
-<main>
 <p id="msg" role="alert"></p>
-<form id="login" class="card" hidden>
+<div id="boot" class="auth"><p style="text-align:center">Loading...</p></div>
+<div id="login" class="auth" hidden><form class="card" id="lform"><img src="logo.png" alt="Office Mitra"><h3 style="text-align:center">HR / Owner Portal</h3>
   <label>Email<input id="email" type="email" required autocomplete="username"></label>
   <label>Password<input id="pass" type="password" required autocomplete="current-password"></label>
-  <button>Login</button>
-  <button type="button" id="signup" class="alt">New company? Create account</button>
-  <br><small>New account: enter email and a new password (8+ characters), then press Create account.</small>
-</form>
-<form id="reg" class="card" hidden>
-  <b>Register your company</b>
-  <label>Company name<input id="rname" required></label>
-  <label>Your name<input id="oname" required></label>
-  <label>Mobile number<input id="rphone" type="tel" required></label>
-  <label>City<input id="rcity" required></label>
-  <button>Send for approval</button>
-</form>
-<section id="wait" class="card" hidden><b>Waiting for approval</b><p id="waittext"></p><button id="again" class="alt">Refresh</button></section>
-<section id="admin" hidden><h3>Companies (Super Admin)</h3><div class="card" id="summary"></div>
-<input id="asearch" placeholder="Search company, owner or city" aria-label="Search companies"><button id="arefresh" class="alt">Refresh</button>
-<form id="edit" class="card" hidden><b>Edit company</b>
-  <label>Company name<input id="f_name" required></label>
-  <label>Mobile<input id="f_phone" type="tel"></label>
-  <label>City<input id="f_city"></label>
-  <label>Address<input id="f_address"></label>
-  <label>Headcount limit<input id="f_limit" type="number" min="1" list="plans" required></label>
-  <datalist id="plans"><option value="50"><option value="100"><option value="200"><option value="500"></datalist>
-  <label>Price per employee per month (Rs)<input id="f_price" type="number" min="0" step="0.01" required></label>
-  <label>Subscription valid till<input id="f_till" type="date"></label>
-  <button>Save</button><button type="button" id="cancel" class="alt">Cancel</button>
-</form>
-<button id="acsv" type="button" class="alt">Download CSV</button><div id="companies"></div></section>
-<section id="dash" hidden>
-  <div class="card"><b id="cname"></b><br>Company code: <b id="ccode"></b><br><button id="refresh" class="alt">Refresh</button></div>
-  <form id="sal" class="card" hidden><b id="s_title"></b><br><small>Monthly amounts in Rs</small>
-  <label>Basic<input id="s_basic" type="number" min="0" step="0.01" inputmode="decimal" required></label>
-  <label>HRA<input id="s_hra" type="number" min="0" step="0.01" inputmode="decimal"></label>
-  <label>Other allowance<input id="s_allowance" type="number" min="0" step="0.01" inputmode="decimal"></label>
-  <label>PF deduction<input id="s_pf" type="number" min="0" step="0.01" inputmode="decimal"></label>
-  <label>PT deduction<input id="s_pt" type="number" min="0" step="0.01" inputmode="decimal"></label>
-  <label>Insurance deduction<input id="s_insurance" type="number" min="0" step="0.01" inputmode="decimal"></label>
-  <label>Other deduction<input id="s_other_deduction" type="number" min="0" step="0.01" inputmode="decimal"></label>
-  <p id="s_net"></p><button id="s_save">Save</button><button type="button" id="s_cancel" class="alt">Cancel</button>
-</form>
-  <div id="stats" hidden></div>
-  <button id="more" class="alt" hidden>Show all HR tools</button>
-  <div id="tools">
-  <div id="tabs"></div>
-  <div data-panel="Requests" hidden></div>
-  <div data-panel="Payroll" hidden></div>
-  <div data-panel="Setup" hidden></div>
-  <div data-panel="News &amp; Top 5" hidden></div>
-  <div data-panel="Documents" hidden></div>
-  <div data-panel="Attendance" hidden>
-  <div class="card"><b>Office location</b><br><small id="office"></small><label>Allowed distance (metres)<input id="radius" type="number" min="30" max="5000"></label>
-    <button id="setloc">Set to my current location</button><br><small>Press this only while you are standing at the office.</small></div>
-  <h3>Attendance</h3><input id="adate" type="date" aria-label="Attendance date"><div id="att"></div>
-  </div>
-  <div data-panel="People">
-  <h3>Pending requests (<span id="pcount">0</span>)</h3><div id="pending"></div>
-  <h3>Employees</h3><input id="search" placeholder="Search name, email or mobile" aria-label="Search"><div id="list"></div>
+  <button>Login</button><button type="button" id="signup" class="alt">New company? Create account</button>
+  <p class="empty"><small>New account: enter email and a new password (8+ characters), then press Create account.</small></p></form></div>
+<div id="reg" class="auth" hidden><form class="card" id="rform"><img src="logo.png" alt="Office Mitra"><h3>Register your company</h3>
+  <label>Company name<input id="rname" required></label><label>Your name<input id="oname" required></label>
+  <label>Mobile number<input id="rphone" type="tel" required></label><label>City<input id="rcity" required></label><button>Send for approval</button></form></div>
+<div id="wait" class="auth" hidden><div class="card"><h3>Waiting</h3><p id="waittext"></p><button id="again">Refresh</button><button id="out2" class="alt">Logout</button></div></div>
+<div id="app" hidden>
+  <aside id="side"><div class="brand"><img src="icon.png" alt=""><span>Office Mitra</span><button id="menu" class="alt">Menu</button></div><nav id="nav"></nav></aside>
+  <div style="min-width:0">
+    <header><div class="co"><b id="cname"></b><small id="ccode"></small></div>
+      <button class="bell" id="bell" aria-label="Pending actions">🔔<i id="bellc" hidden></i></button>
+      <span class="avatar" id="myav"></span><span class="who"><b id="myname"></b><br><small id="myrole" class="empty"></small></span>
+      <button id="out" class="alt">Logout</button></header>
+    <main id="main"></main>
   </div>
 </div>
-</section>
-</main>
+<div id="modal" hidden><div class="box" id="box"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// admin.html is the Super Admin site, every other page is the company HR site
-const ADMIN = location.pathname.endsWith('admin.html');
-const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co','sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo',
-  {auth:{storageKey: ADMIN ? 'om-admin' : 'om-hr'}});
+const db = supabase.createClient('https://ubacldglnzvotqtxvxiy.supabase.co','sb_publishable_iN64XiOKbrnKjb2SbVAyaA_wPA89fFo',{auth:{storageKey:'om-hr'}});
 const $ = id => document.getElementById(id);
-let me, people = [], salaries = {}, salFor = null, company = null;
-const todayIST = () => new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Kolkata'});
-const time = t => new Date(t).toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit'});
-// textContent only: names typed by employees must never run as HTML
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
-const btn = (label, fn, cls) => { const b = el('button', label, cls); b.onclick = async () => { b.disabled = true; await fn(); b.disabled = false; }; return b; };
-function show(view){ for (const v of ['login','reg','wait','dash']) $(v).hidden = v!==view; $('out').hidden = view==='login'; if (view==='login') $('admin').hidden = true; }
-async function act(promise){ const {error} = await promise; $('msg').textContent = error ? 'Could not do that: ' + error.message : ''; await load(); }
+// every name or text typed by a person goes in as text, never as HTML
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null && text !== '') e.textContent = text; if (cls) e.className = cls; return e; };
+const add = (parent, ...kids) => { parent.append(...kids.flat(Infinity).filter(k => k != null && k !== false)); return parent; };
+const box = (cls, ...kids) => add(el('div', null, cls), ...kids);
+const card = (title, ...kids) => box('card', title ? el('h3', title) : null, ...kids);
+const btn = (label, fn, cls) => { const b = el('button', label, cls); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }; return b; };
+const pill = (text, c) => el('span', text, 'pill' + (c ? ' ' + c : ''));
+const empty = t => el('p', t, 'empty');
+const IST = 'Asia/Kolkata';
+const ymd = d => new Date(d).toLocaleDateString('en-CA', {timeZone:IST});
+const today = () => ymd(Date.now());
+const hm = t => t ? new Date(t).toLocaleTimeString('en-IN', {timeZone:IST, hour:'2-digit', minute:'2-digit'}) : '--';
+const clock = t => { const [h, m] = new Date(t).toLocaleTimeString('en-GB', {timeZone:IST, hour:'2-digit', minute:'2-digit'}).split(':'); return h * 60 + +m; };
+const day = d => d ? new Date(d.length === 10 ? d + 'T00:00:00' : d).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) : '--';
+const rs = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+const dur = m => m == null ? '--' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const KEYS = ['basic','hra','allowance','pf','pt','insurance','other_deduction'];
+const LABELS = ['Basic','HRA','Other allowance','PF deduction','PT deduction','Insurance deduction','Other deduction'];
+const gross = x => Number(x.basic||0) + Number(x.hra||0) + Number(x.allowance||0);
+const cut = x => Number(x.pf||0) + Number(x.pt||0) + Number(x.insurance||0) + Number(x.other_deduction||0);
 
-async function load(){
+let me, company, people = [], salaries = {}, X = {}, A = [], page = 'Dashboard', busy = false;
+const PAGE_AT = {}; let printing = false;
+let F = {q:'', dept:'', status:'active', from:'', to:'', att:'', month:'', pay:'', leave:'', job:'', report:''};
+
+const person = id => people.find(p => p.id === id);
+const nameOf = id => person(id)?.full_name || 'Former employee';
+const staff = () => people.filter(p => p.status === 'active' && p.role !== 'owner');
+const canManage = id => me.role === 'owner' || person(id)?.role === 'employee';
+const editable = p => p.role === 'employee' || (me.role === 'owner' && p.role === 'hr');
+const typeName = id => X.leave_types.find(t => t.id === id)?.name || 'Leave';
+const who = id => box('tools', el('span', initials(nameOf(id)), 'avatar'), add(el('div'), el('b', nameOf(id)), el('br'), el('small', person(id)?.emp_code || '', 'empty')));
+
+/* ---------- data ---------- */
+async function all(table, col, asc, limit = 1000) { const r = await db.from(table).select('*').order(col, {ascending:asc}).limit(limit); if (r.error) throw r.error; return r.data; }
+function range() {
+  // attendance is kept for the current month, the chosen range and the last 7 days
+  const a = [today().slice(0,8) + '01', ymd(Date.now() - 6 * 864e5), F.from].filter(Boolean).sort()[0];
+  return a;
+}
+async function attendanceSince(from) {
+  const out = [];
+  for (let i = 0; ; i += 1000) {
+    const r = await db.from('attendance').select('*').gte('work_date', from).order('punched_at').range(i, i + 999);
+    if (r.error) throw r.error;
+    out.push(...r.data);
+    if (r.data.length < 1000) return out;
+  }
+}
+async function fetchAll() {
+  const T = [['employees','full_name',true],['salary_settings','employee_id',true],['leave_requests','created_at',false],['corrections','created_at',false],['expenses','created_at',false],
+    ['documents','created_at',false],['tickets','created_at',false],['leave_types','name',true],['holidays','day',true],['shifts','name',true],['announcements','created_at',false],
+    ['leaderboard','rank',true],['salary_slips','month',false],['invoices','month',false],['job_openings','created_at',false],['candidates','created_at',false]];
+  const [co, att, ...res] = await Promise.all([db.from('companies').select('*').eq('id', me.company_id).single(), attendanceSince(range()), ...T.map(t => all(...t))]);
+  if (co.error) throw co.error;
+  company = co.data; A = att;
+  T.forEach((t, i) => X[t[0]] = res[i]);
+  people = X.employees; salaries = Object.fromEntries(X.salary_settings.map(s => [s.employee_id, s]));
+  me = people.find(p => p.id === me.id) || me;
+}
+
+function show(id) { for (const v of ['boot','login','reg','wait','app']) $(v).hidden = v !== id; }
+async function load() {
   const {data:{session}} = await db.auth.getSession();
   if (!session) return show('login');
-  if (ADMIN) {
-    const admin = await db.rpc('is_platform_admin');
-    show('none'); $('admin').hidden = !admin.data;
-    if (admin.data) await loadAdmin(); else $('msg').textContent = 'This account is not Super Admin.';
-    return;
-  }
   const mine = await db.from('employees').select('*').eq('user_id', session.user.id).limit(1).maybeSingle();
   if (mine.error) { $('msg').textContent = 'Could not load. Check internet.'; return; }
   if (!mine.data) return show('reg');
-  if (mine.data.status!=='active' || !['owner','hr'].includes(mine.data.role)) { show('none'); $('msg').textContent = 'This account does not have HR access.'; return; }
-  const comp = await db.from('companies').select('*').eq('id', mine.data.company_id).single();
-  if (comp.data && comp.data.status!=='active') {
-    show('wait');
-    $('waittext').textContent = comp.data.name + (comp.data.status==='pending' ? ' is waiting for Office Mitra approval.' : ' is suspended. Contact Office Mitra.');
-    return;
-  }
+  if (mine.data.status !== 'active' || !['owner','hr'].includes(mine.data.role)) { $('waittext').textContent = 'This account does not have HR access.'; return show('wait'); }
+  const c = await db.from('companies').select('name,status').eq('id', mine.data.company_id).single();
+  if (c.data && c.data.status !== 'active') { $('waittext').textContent = c.data.name + (c.data.status === 'pending' ? ' is waiting for Office Mitra approval.' : ' is suspended. Contact Office Mitra.'); return show('wait'); }
   me = mine.data;
-  const c = await db.from('companies').select('*').eq('id', me.company_id).single();
-  const e = await db.from('employees').select('*').eq('company_id', me.company_id).order('full_name');
-  if (c.error || e.error) { $('msg').textContent = 'Could not load. Check internet.'; return; }
-  $('cname').textContent = c.data.name; $('ccode').textContent = c.data.company_code;
-  const sal = await db.from('salary_settings').select('*');
-  if (sal.error) { $('msg').textContent = 'Could not load salary details.'; return; }
-  salaries = Object.fromEntries(sal.data.map(x => [x.employee_id, x]));
-  people = e.data; company = c.data; show('dash'); render();
-  $('office').textContent = company.office_lat == null ? 'Not set. Office staff cannot punch until you set it.' : 'Set: ' + company.office_lat.toFixed(5) + ', ' + company.office_lng.toFixed(5);
-  $('radius').value = company.office_radius;
-  if (!$('adate').value) $('adate').value = todayIST();
-  await loadAttendance();
-  await loadExtra();
-  await loadStats();
-}
-
-let companies = [], editing = null, usage = {}, invoices = [];
-const today = () => new Date().toLocaleDateString('en-CA');
-const rs = n => 'Rs ' + Number(n).toLocaleString('en-IN');
-async function loadAdmin(){
-  const {data, error} = await db.rpc('admin_companies');
-  if (error) { $('msg').textContent = 'Could not load companies.'; return; }
-  const u = await db.rpc('admin_usage'), inv = await db.from('invoices').select('*').order('month', {ascending:false});
-  if (u.error || inv.error) { $('msg').textContent = 'Could not load billing.'; return; }
-  usage = Object.fromEntries(u.data.map(x => [x.id, x])); invoices = inv.data;
-  companies = data; renderAdmin();
-}
-function subState(c){ return !c.valid_till ? 'No end date set' : c.valid_till < today() ? 'EXPIRED on ' + c.valid_till : 'Valid till ' + c.valid_till; }
-function renderAdmin(){
-  const live = companies.filter(c => c.status==='active');
-  $('summary').textContent = 'Companies: ' + companies.length + ' | Active: ' + live.length + ' | Pending: ' + companies.filter(c => c.status==='pending').length
-    + ' | Headcount: ' + live.reduce((t,c) => t + c.active_count, 0) + ' | Monthly billing: ' + rs(live.reduce((t,c) => t + c.active_count * c.price_per_employee, 0));
-  const soon = new Date(Date.now() + 30*864e5).toLocaleDateString('en-CA');
-  const all = Object.values(usage);
-  $('summary').textContent += ' | Outstanding: ' + rs(all.reduce((t,x) => t + Number(x.due), 0)) + ' | Collected: ' + rs(all.reduce((t,x) => t + Number(x.paid), 0))
-    + ' | Expired or expiring in 30 days: ' + companies.filter(c => c.valid_till && c.valid_till <= soon).length;
-  const set = (c, status) => act(db.rpc('admin_set_company', {cid:c.id, new_status:status, new_limit:c.employee_limit}));
-  const q = $('asearch').value.toLowerCase();
-  $('companies').replaceChildren(...companies.filter(c => [c.name,c.owner_name,c.owner_email,c.city].join(' ').toLowerCase().includes(q)).map(c => {
-    const d = el('div', null, 'card');
-    const line = t => d.append(el('br'), el('small', t));
-    d.append(el('b', c.name + ' (' + c.status + ')'));
-    line('Code: ' + c.company_code);
-    line('Owner: ' + [c.owner_name, c.owner_email, c.phone].filter(Boolean).join(', '));
-    line([c.city, c.address].filter(Boolean).join(', ') || 'No address');
-    line('Headcount: ' + c.active_count + ' / ' + c.employee_limit + ' (pending ' + c.pending_count + ')');
-    line('Monthly: ' + rs(c.active_count * c.price_per_employee) + ' at ' + rs(c.price_per_employee) + ' per employee. ' + subState(c));
-    d.append(el('br'));
-    const next = c.status==='active' ? 'suspended' : 'active';
-    const label = c.status==='pending' ? 'Approve' : next==='active' ? 'Activate' : 'Suspend';
-    d.append(btn(label, () => confirm(label + ' ' + c.name + '?') ? set(c, next) : null), btn('Edit', () => openEdit(c), 'alt'));
-    const u = usage[c.id] || {punches_7d:0, due:0, paid:0};
-    d.append(btn('Create invoice for this month', () => confirm('Invoice ' + c.name + ': ' + c.active_count + ' x ' + rs(c.price_per_employee) + ' = ' + rs(c.active_count * c.price_per_employee) + '?') ? act(db.rpc('create_invoice', {cid:c.id, p_month:today()})) : null, 'alt'));
-    line('Usage: ' + u.punches_7d + ' punches in 7 days. Last punch: ' + (u.last_punch ? new Date(u.last_punch).toLocaleDateString('en-IN') : 'never') + '. Outstanding ' + rs(u.due) + ', collected ' + rs(u.paid));
-    for (const i of invoices.filter(i => i.company_id === c.id)) {
-      d.append(el('br'), el('small', i.month.slice(0,7) + ' | ' + i.headcount + ' x ' + rs(i.rate) + ' = ' + rs(i.amount) + ' | ' + i.status + (i.paid_on ? ' on ' + i.paid_on : '') + ' '),
-        btn(i.status === 'paid' ? 'Mark unpaid' : 'Mark paid', () => confirm('Change payment status?') ? act(db.rpc('set_invoice_paid', {p_id:i.id, p_paid:i.status !== 'paid'})) : null, 'alt'));
-    }
-    return d;
-  }));
-}
-function openEdit(c){
-  editing = c.id;
-  for (const [id, v] of [['f_name',c.name],['f_phone',c.phone],['f_city',c.city],['f_address',c.address],['f_limit',c.employee_limit],['f_price',c.price_per_employee],['f_till',c.valid_till]]) $(id).value = v ?? '';
-  $('edit').hidden = false; $('edit').scrollIntoView();
-}
-
-const KEYS = ['basic','hra','allowance','pf','pt','insurance','other_deduction'];
-const gross = x => Number(x.basic||0) + Number(x.hra||0) + Number(x.allowance||0);
-const cut = x => Number(x.pf||0) + Number(x.pt||0) + Number(x.insurance||0) + Number(x.other_deduction||0);
-const readSalary = () => Object.fromEntries(KEYS.map(k => [k, Number($('s_'+k).value || 0)]));
-function showNet(){ const x = readSalary(); $('s_net').textContent = 'Net monthly: Rs ' + (gross(x)-cut(x)).toLocaleString('en-IN'); }
-function openSalary(p, approving){
-  salFor = {id:p.id, approving};
-  $('s_title').textContent = (approving ? 'Approve ' : 'Salary of ') + p.full_name;
-  $('s_save').textContent = approving ? 'Approve and save' : 'Save salary';
-  for (const k of KEYS) $('s_'+k).value = salaries[p.id]?.[k] ?? '';
-  showNet(); $('sal').hidden = false; $('sal').scrollIntoView();
-}
-
-async function loadAttendance(){
-  const {data, error} = await db.from('attendance').select('*').eq('work_date', $('adate').value).order('punched_at');
-  if (error) { $('att').replaceChildren(el('small', 'Could not load attendance.')); return; }
-  const by = {}; for (const a of data) (by[a.employee_id] ||= []).push(a);
-  const staff = people.filter(p => p.status==='active' && p.role!=='owner');
-  $('att').replaceChildren(el('small', 'Present ' + staff.filter(p => by[p.id]).length + ' of ' + staff.length),
-    ...staff.map(p => {
-      const d = el('div', null, 'card');
-      d.append(el('b', p.full_name + (p.is_field ? ' (Field)' : '')));
-      if (!by[p.id]) d.append(el('br'), el('small', 'No punch'));
-      for (const a of by[p.id] || []) {
-        if (a.source === 'correction') { d.append(el('br'), el('small', (a.punch_type==='in' ? 'IN ' : 'OUT ') + time(a.punched_at) + ' | Added by approved correction')); continue; }
-        d.append(el('br'), el('small', (a.punch_type==='in' ? 'IN ' : 'OUT ') + time(a.punched_at)
-          + (a.distance_m == null ? '' : ' | ' + a.distance_m + ' m from office') + (a.mocked ? ' | FAKE GPS WARNING' : '')), el('br'),
-          btn('Photo', async () => { const r = await db.storage.from('punch-photos').createSignedUrl(a.photo_path, 120);
-            if (r.error) return alert('Could not open photo.'); $('viewimg').src = r.data.signedUrl; $('viewer').hidden = false; }, 'alt'),
-          btn('Map', () => window.open('https://www.google.com/maps?q=' + a.lat + ',' + a.lng, '_blank', 'noopener'), 'alt'));
-      }
-      return d;
-    }));
-}
-
-async function loadStats(){
-  const owner = me.role === 'owner', phone = matchMedia('(max-width:700px)').matches;
-  $('stats').hidden = !owner; $('more').hidden = !(owner && phone); $('tools').hidden = owner && phone;
-  $('more').textContent = 'Show all HR tools';
-  if (!owner) return;
-  const days = [...Array(7)].map((_, i) => new Date(Date.now() - (6-i)*864e5).toLocaleDateString('en-CA', {timeZone:'Asia/Kolkata'}));
-  const {data, error} = await db.from('attendance').select('employee_id,work_date,punch_type,field_work').gte('work_date', days[0]);
-  if (error) { $('stats').replaceChildren(el('small', 'Could not load analytics.')); return; }
-  const staff = people.filter(p => p.status==='active' && p.role!=='owner');
-  const ids = new Set(staff.map(p => p.id));
-  const ins = data.filter(a => a.punch_type==='in' && ids.has(a.employee_id));
-  const now = ins.filter(a => a.work_date === days[6]);
-  const sal = staff.map(p => salaries[p.id]).filter(Boolean);
-  const total = f => 'Rs ' + sal.reduce((t, x) => t + f(x), 0).toLocaleString('en-IN');
-  const card = (title, lines) => { const d = el('div', null, 'card'); d.append(el('b', title)); for (const t of lines) d.append(el('br'), el('small', t)); return d; };
-  const today7 = days[6], monthStart = today7.slice(0,8) + '01';
-  const sum = a => 'Rs ' + a.reduce((t, x) => t + Number(x), 0).toLocaleString('en-IN');
-  const slips = X.slips.filter(x => x.month === monthStart);
-  const more = [
-    card('Needs action', ['Leave: ' + waiting(X.leaves), 'Attendance corrections: ' + waiting(X.corrections), 'Expenses: ' + waiting(X.expenses), 'Documents: ' + waiting(X.documents), 'Support: ' + X.tickets.filter(t => t.status==='open').length]),
-    card('This month', ['On leave today: ' + X.leaves.filter(l => l.status==='approved' && l.from_date<=today7 && l.to_date>=today7).length,
-      'Approved expenses: ' + sum(X.expenses.filter(e => e.status==='approved' && e.spent_on>=monthStart).map(e => e.amount)),
-      'Salary slips published: ' + slips.length + ' (' + sum(slips.map(x => x.net)) + ')']),
-    card('Office Mitra subscription', ['Price: Rs ' + company.price_per_employee + ' per employee per month', 'Billable employees: ' + staff.length + ' of ' + company.employee_limit,
-      company.valid_till ? 'Valid till ' + company.valid_till : 'No end date set', ...X.invoices.map(i => i.month.slice(0,7) + ' : Rs ' + Number(i.amount).toLocaleString('en-IN') + ' (' + i.status + ')')])];
-  const trend = card('Last 7 days attendance', []);
-  for (const day of days) {
-    const n = ins.filter(a => a.work_date === day).length;
-    const row = el('div'), bar = el('div');
-    bar.style.cssText = 'height:8px;border-radius:4px;background:#0f7f76;width:' + (staff.length ? Math.min(100, n*100/staff.length) : 0) + '%';
-    row.append(el('small', day.slice(5) + ' : ' + n + ' of ' + staff.length), bar); trend.append(row);
-  }
-  $('stats').replaceChildren(el('h3', 'Analytics'),
-    card('Today', ['Present: ' + now.length + ' of ' + staff.length, 'Not punched: ' + (staff.length - now.length), 'Field work: ' + now.filter(a => a.field_work).length]),
-    card('Team', ['Employees: ' + staff.filter(p => p.role==='employee').length, 'HR: ' + staff.filter(p => p.role==='hr').length, 'Pending requests: ' + people.filter(p => p.status==='pending').length]),
-    card('Monthly salary (' + sal.length + ' of ' + staff.length + ' set)', ['Gross: ' + total(gross), 'Deductions: ' + total(cut), 'Net payable: ' + total(x => gross(x) - cut(x))]),
-    ...more, trend);
-}
-
-function info(p){
-  const d = el('div', null, 'card');
-  d.append(el('b', p.full_name), el('br'), el('small', [p.email, p.phone, p.designation, p.role, p.status].filter(Boolean).join(' | ')), el('br'));
-  return d;
-}
-
-function render(){
-  const pending = people.filter(p => p.status==='pending');
-  $('pcount').textContent = pending.length;
-  $('pending').replaceChildren(...pending.map(p => {
-    const d = info(p);
-    const old = people.find(o => o.id!==p.id && o.status!=='pending' && o.role==='employee' && o.email && o.email===p.email);
-    if (old) {
-      d.append(el('small', 'An employee with this email already exists (' + old.full_name + '). Confirm it is the same person before linking.'), el('br'),
-        btn('Same person, new phone', () => confirm('Move login to the old record of ' + old.full_name + '?') ? act(db.rpc('approve_employee', {request_id:p.id, old_id:old.id})) : null));
-    } else {
-      d.append(btn('Approve + Salary', () => openSalary(p, true)));
-    }
-    d.append(btn('Reject', () => confirm('Reject ' + p.full_name + '?') ? act(db.from('employees').update({status:'inactive'}).eq('id', p.id)) : null, 'alt'));
-    return d;
-  }));
-  if (!pending.length) $('pending').append(el('small', 'No pending requests.'));
-  const q = $('search').value.toLowerCase();
-  $('list').replaceChildren(...people.filter(p => p.status!=='pending' && [p.full_name,p.email,p.phone].join(' ').toLowerCase().includes(q)).map(p => {
-    const d = info(p);
-    const x = salaries[p.id];
-    if (x) d.append(el('small', 'Gross Rs ' + gross(x).toLocaleString('en-IN') + ' | Deductions Rs ' + cut(x).toLocaleString('en-IN') + ' | Net Rs ' + (gross(x)-cut(x)).toLocaleString('en-IN')), el('br'));
-    const editable = p.role==='employee' || (me.role==='owner' && p.role==='hr');
-    if (editable) d.append(btn(p.is_field ? 'Make office staff' : 'Make field staff', () => act(db.from('employees').update({is_field:!p.is_field}).eq('id', p.id)), 'alt'));
-    if (editable && p.status==='active') d.append(shiftSelect(p));
-    if (editable || me.role==='owner') d.append(btn('Salary', () => openSalary(p, false)));
-    if (editable) d.append(btn('Joining date', () => { const v = prompt('Joining date (YYYY-MM-DD)', p.joining_date || ''); if (v===null) return null;
-      return /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? act(db.from('employees').update({joining_date:v.trim()}).eq('id', p.id)) : alert('Write the date as YYYY-MM-DD'); }, 'alt'));
-    if (editable && p.role==='employee' && p.status==='active') d.append(btn('Reset PIN', () => confirm('Reset PIN of ' + p.full_name + '? They can then log in and choose a new PIN within 24 hours.') ? act(db.rpc('reset_pin', {emp:p.id})) : null, 'alt'));
-    if (me.role==='owner' && p.role!=='owner' && p.status==='active') {
-      const to = p.role==='hr' ? 'employee' : 'hr';
-      d.append(btn(to==='hr' ? 'Make HR' : 'Remove HR', () => confirm(p.full_name + ': change role to ' + to + '?') ? act(db.from('employees').update({role:to}).eq('id', p.id)) : null, 'alt'));
-    }
-    if (editable) {
-      d.append(btn('Designation', () => { const v = prompt('Designation', p.designation || ''); return v===null ? null : act(db.from('employees').update({designation:v.trim()}).eq('id', p.id)); }, 'alt'));
-      const next = p.status==='active' ? 'inactive' : 'active';
-      d.append(btn(next==='active' ? 'Activate' : 'Deactivate', () => confirm((next==='active'?'Activate ':'Deactivate ') + p.full_name + '?') ? act(db.from('employees').update({status:next}).eq('id', p.id)) : null, 'alt'));
-    }
-    return d;
-  }));
-}
-
-$('login').onsubmit = async ev => {
-  ev.preventDefault(); $('msg').textContent = '';
-  const {error} = await db.auth.signInWithPassword({email:$('email').value.trim(), password:$('pass').value});
-  if (error) $('msg').textContent = 'Wrong email or password.'; else await load();
-};
-$('signup').onclick = async () => {
+  try { await fetchAll(); } catch (e) { $('msg').textContent = 'Could not load. Check internet and reload the page.'; return; }
   $('msg').textContent = '';
+  show('app'); render();
+}
+async function refresh() {
+  if (busy || !me || $('app').hidden) return;
+  busy = true;
+  try { await fetchAll(); render(); $('msg').textContent = ''; } catch (e) { $('msg').textContent = 'Could not refresh. Check internet.'; }
+  busy = false;
+}
+// run a change, then show fresh data; returns true when it worked
+async function act(promise) {
+  const {error} = await promise;
+  if (error) { alert('Could not do that: ' + error.message); return false; }
+  busy = false; await refresh(); return true;
+}
+// new punches and requests from the app appear on their own
+setInterval(() => { const f = document.activeElement; if (!document.hidden && $('modal').hidden && !(f && ['INPUT','TEXTAREA','SELECT'].includes(f.tagName))) refresh(); }, 30000);
+
+/* ---------- attendance rules ---------- */
+function dayInfo(p, d, byKey) {
+  const rows = byKey[p.id + d] || [], inn = rows.find(a => a.punch_type === 'in'), out = rows.find(a => a.punch_type === 'out');
+  const sh = X.shifts.find(s => s.id === p.shift_id);
+  const mins = inn && out ? Math.max(0, Math.round((new Date(out.punched_at) - new Date(inn.punched_at)) / 60000)) : null;
+  const toMin = t => +t.slice(0,2) * 60 + +t.slice(3,5);
+  let late = false, over = 0;
+  if (inn && sh) late = clock(inn.punched_at) > toMin(sh.start_time) + sh.grace_min;
+  if (mins != null && sh) over = Math.max(0, mins - (toMin(sh.end_time) - toMin(sh.start_time)));
+  const leave = X.leave_requests.find(l => l.employee_id === p.id && l.status === 'approved' && l.from_date <= d && l.to_date >= d);
+  const off = (company.weekly_off || []).includes(new Date(d + 'T00:00:00').getDay());
+  const hol = X.holidays.find(h => h.day === d && !h.optional);
+  let status, c = '';
+  if (inn) {
+    if (mins != null && company.half_day_hours && mins < company.half_day_hours * 60) { status = 'Half Day'; c = 'y'; }
+    else if (late) { status = 'Late'; c = 'y'; } else { status = sh ? 'On-Time' : 'Present'; c = 'g'; }
+  } else if (leave) { status = 'On Leave'; c = 'y'; }
+  else if (hol) status = 'Holiday';
+  else if (off) status = 'Weekly Off';
+  else if (d === today()) status = 'Not punched';
+  else { status = 'Absent'; c = 'r'; }
+  return {p, d, inn, out, mins, late: !!inn && late, over, status, c, leave};
+}
+function days(from, to) {
+  const out = [];
+  for (let t = new Date(from + 'T12:00:00+05:30'); ymd(t) <= to && ymd(t) <= today() && out.length < 93; t = new Date(+t + 864e5)) out.push(ymd(t));
+  return out;
+}
+function register(from, to) {
+  const byKey = {}; for (const a of A) (byKey[a.employee_id + a.work_date] ||= []).push(a);
+  const rows = [];
+  for (const d of days(from, to).reverse()) for (const p of staff()) if (d >= [p.joining_date || '', ymd(p.created_at)].sort()[1] || byKey[p.id + d]) rows.push(dayInfo(p, d, byKey));
+  return rows;
+}
+
+/* ---------- small building blocks ---------- */
+const head = (title, ...tools) => box('head', el('h1', title), box('tools', ...tools));
+const stat = (label, value) => box('card stat', el('small', label), el('b', String(value)));
+const stats = list => box('stats', list.map(([l, v]) => stat(l, v)));
+function table(cols, rows, none) {
+  if (!rows.length) return card(null, empty(none));
+  const wrap = el('div', null, 'card'), key = page + cols.join();
+  const paint = () => {
+    const size = printing ? rows.length : 10, last = Math.ceil(rows.length / size) - 1, n = Math.min(PAGE_AT[key] || 0, last);
+    const t = el('table'), h = el('tr'); add(h, cols.map(c => el('th', c))); t.append(h);
+    for (const r of rows.slice(n * size, (n + 1) * size)) { const tr = el('tr'); for (const c of r) { const td = el('td'); add(td, c instanceof Node || Array.isArray(c) ? c : document.createTextNode(c ?? '--')); tr.append(td); } t.append(tr); }
+    const step = (label, to) => { const x = btn(label, () => { PAGE_AT[key] = to; paint(); }, 'alt'); x.disabled = to < 0 || to > last; return x; };
+    wrap.replaceChildren(box('scroll', t));
+    if (rows.length > size) wrap.append(box('pager', el('span', (n * size + 1) + '-' + Math.min(rows.length, (n + 1) * size) + ' of ' + rows.length), step('Previous', n - 1), step('Next', n + 1)));
+  };
+  paint();
+  return wrap;
+}
+function select(options, value, onchange, label) {
+  const s = el('select'); for (const [v, t] of options) { const o = el('option', t); o.value = v; s.append(o); }
+  s.value = value ?? ''; if (onchange) s.onchange = () => onchange(s.value); if (label) s.setAttribute('aria-label', label); return s;
+}
+function input(type, value, onchange, label) { const i = el('input'); i.type = type; i.value = value ?? ''; if (label) { i.setAttribute('aria-label', label); i.placeholder = label; } if (onchange) i.onchange = () => onchange(i.value); return i; }
+function field(label, control) { const l = el('label', label); l.append(control); return l; }
+const row = (title, sub, ...right) => box('row', add(el('div'), el('b', title), el('small', sub)), box('tools', ...right));
+function form(title, fields, button, submit) {
+  const f = el('form', null, 'card'), b = el('button', button);
+  add(f, title ? el('h3', title) : null, fields, b);
+  f.onsubmit = async ev => { ev.preventDefault(); b.disabled = true; if (await submit()) f.reset(); b.disabled = false; };
+  return f;
+}
+function modal(title, kids, wide) {
+  const b = $('box'); b.className = 'box' + (wide ? ' wide' : '');
+  b.replaceChildren(); add(b, box('head noprint', el('h3', title), btn('Close', closeModal, 'alt')), kids);
+  $('modal').hidden = false;
+}
+function closeModal() { $('modal').hidden = true; }
+function csv(name, rows) {
+  // a leading = + - @ would run as a formula in Excel
+  const q = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], {type:'text/csv'})); a.download = name + '.csv';
+  document.body.append(a); a.click(); a.remove();
+}
+async function openFile(path) {
+  const r = await db.storage.from('documents').createSignedUrl(path, 120);
+  if (r.error) return alert('Could not open the file.');
+  modal('File', [path.endsWith('.pdf') ? add(el('p'), Object.assign(el('a', 'Open PDF'), {href:r.data.signedUrl, target:'_blank', rel:'noopener'})) : Object.assign(el('img'), {src:r.data.signedUrl, alt:'File'})]);
+}
+async function punchPhoto(a) {
+  const r = await db.storage.from('punch-photos').createSignedUrl(a.photo_path, 120);
+  if (r.error) return alert('Could not open photo.');
+  return Object.assign(el('img'), {src:r.data.signedUrl, alt:'Punch photo'});
+}
+
+/* ---------- approvals shared by several pages ---------- */
+function decide(kind, id, ok) {
+  const note = ok ? '' : prompt('Reason for rejecting (optional)');
+  if (note === null) return;
+  return act(db.rpc('decide', {p_kind:kind, p_id:id, p_approve:ok, p_note:note}));
+}
+const approveBtns = (kind, r) => r.status === 'pending' && canManage(r.employee_id) ? [btn('Approve', () => decide(kind, r.id, true), 'ok'), btn('Decline', () => decide(kind, r.id, false), 'bad')] : [];
+const stPill = s => pill(s[0].toUpperCase() + s.slice(1), ['approved','verified'].includes(s) ? 'g' : s === 'pending' ? 'y' : s === 'rejected' ? 'r' : '');
+function pendingList() {
+  const P = [];
+  for (const p of people.filter(p => p.status === 'pending')) P.push({t:p.created_at, title:'Join request: ' + p.full_name, sub:[p.email, p.phone].filter(Boolean).join(' · '), actions:joinButtons(p)});
+  const push = (kind, list, title, sub) => list.filter(r => r.status === 'pending').forEach(r => P.push({t:r.created_at, title:title(r), sub:sub(r), actions:approveBtns(kind, r)}));
+  push('leave', X.leave_requests, r => 'Leave Request: ' + nameOf(r.employee_id) + ' (' + typeName(r.type_id) + ')', r => day(r.from_date) + ' to ' + day(r.to_date) + ' · ' + r.reason);
+  push('expense', X.expenses, r => 'Expense Claim: ' + nameOf(r.employee_id) + ' (' + rs(r.amount) + ')', r => r.category + ' · ' + r.description);
+  push('correction', X.corrections, r => 'Attendance Correction: ' + nameOf(r.employee_id), r => day(r.work_date) + ' · ' + r.reason);
+  push('document', X.documents, r => 'Document: ' + nameOf(r.employee_id), r => r.title);
+  for (const t of X.tickets.filter(t => t.status === 'open')) P.push({t:t.created_at, title:'Support: ' + nameOf(t.employee_id), sub:t.category + ' · ' + t.message, actions:[btn('Reply', () => reply(t), 'alt')]});
+  return P.sort((a, b) => b.t.localeCompare(a.t));
+}
+function reply(t) { const v = prompt('Reply to ' + nameOf(t.employee_id), ''); return v ? act(db.rpc('reply_ticket', {p_id:t.id, p_reply:v})) : null; }
+function joinButtons(p) {
+  const old = people.find(o => o.id !== p.id && o.status !== 'pending' && o.role === 'employee' && o.email && o.email === p.email);
+  const reject = btn('Reject', () => confirm('Reject ' + p.full_name + '?') ? act(db.from('employees').update({status:'inactive'}).eq('id', p.id)) : null, 'bad');
+  if (old) return [btn('Same person, new phone', () => confirm('An employee with this email exists (' + old.full_name + '). Move the login to that record?') ? act(db.rpc('approve_employee', {request_id:p.id, old_id:old.id})) : null, 'ok'), reject];
+  return [btn('Approve + Salary', () => salaryModal(p, true), 'ok'), reject];
+}
+const actionRows = list => list.map(a => row(a.title, a.sub, ...a.actions));
+
+/* ---------- employee profile ---------- */
+function salaryModal(p, approving) {
+  const inputs = KEYS.map(k => { const i = input('number', salaries[p.id]?.[k] ?? ''); i.min = 0; i.step = '0.01'; i.required = k === 'basic'; return i; });
+  const net = el('p'); const read = () => Object.fromEntries(KEYS.map((k, i) => [k, Number(inputs[i].value || 0)]));
+  const paint = () => net.textContent = 'Net monthly: ' + rs(gross(read()) - cut(read()));
+  inputs.forEach(i => i.oninput = paint); paint();
+  modal((approving ? 'Approve ' : 'Salary of ') + p.full_name, [form(null, [box('two', inputs.map((i, n) => field(LABELS[n], i))), net], approving ? 'Approve and save' : 'Save salary', async () => {
+    const x = read(); if (cut(x) > gross(x)) { alert('Deductions are more than earnings.'); return false; }
+    const ok = await act(approving ? db.rpc('approve_with_salary', {request_id:p.id, s:x}) : db.rpc('save_salary', {emp:p.id, s:x}));
+    if (ok) closeModal(); return false;
+  })]);
+}
+function leaveBalances(p) {
+  const year = today().slice(0,4);
+  return X.leave_types.filter(t => t.active).map(t => {
+    const used = X.leave_requests.filter(l => l.employee_id === p.id && l.type_id === t.id && l.status === 'approved' && l.from_date.startsWith(year)).reduce((a, l) => a + Number(l.days), 0);
+    return row(t.name, t.yearly_quota == null ? used + ' used, no limit' : used + ' used of ' + Number(t.yearly_quota));
+  });
+}
+function profile(p) {
+  const x = salaries[p.id], sh = X.shifts.find(s => s.id === p.shift_id);
+  const info = [['Employee ID', p.emp_code], ['Email', p.email], ['Mobile', p.phone], ['Department', p.department], ['Designation', p.designation], ['Role', p.role], ['Status', p.status],
+    ['Joining date', day(p.joining_date)], ['Date of birth', day(p.date_of_birth)], ['Address', p.address], ['Emergency contact', p.emergency_contact],
+    ['Work type', p.is_field ? 'Field' : 'Office'], ['Shift', sh?.name], ['Net salary', x ? rs(gross(x) - cut(x)) : 'Not set']];
+  const docs = X.documents.filter(d => d.employee_id === p.id);
+  modal(p.full_name, [info.map(([k, v]) => row(k, v || '--')), el('h3', 'Leave this year'), leaveBalances(p), el('h3', 'Documents'),
+    docs.length ? docs.map(d => row(d.title, d.status, btn('View', () => openFile(d.path), 'alt'))) : empty('No documents.')]);
+}
+function editEmployee(p) {
+  const name = input('text', p.full_name), phone = input('tel', p.phone), dept = input('text', p.department), desig = input('text', p.designation), code = input('text', p.emp_code);
+  const join = input('date', p.joining_date); name.required = true;
+  const shift = select([['', 'No shift'], ...X.shifts.map(s => [s.id, s.name])], p.shift_id || '');
+  const work = select([['office', 'Office staff'], ['field', 'Field staff']], p.is_field ? 'field' : 'office');
+  const roles = select([['employee', 'Employee'], ['hr', 'HR']], p.role);
+  const extra = [btn('Salary', () => salaryModal(p, false), 'alt')];
+  if (p.role === 'employee' && p.status === 'active') extra.push(btn('Reset PIN', () => confirm('Reset PIN of ' + p.full_name + '? They can then log in and choose a new PIN within 24 hours.') ? act(db.rpc('reset_pin', {emp:p.id})) : null, 'alt'));
+  const next = p.status === 'active' ? 'inactive' : 'active';
+  extra.push(btn(next === 'active' ? 'Activate' : 'Deactivate', async () => { if (confirm((next === 'active' ? 'Activate ' : 'Deactivate ') + p.full_name + '?') && await act(db.from('employees').update({status:next}).eq('id', p.id))) closeModal(); }, 'bad'));
+  modal('Edit ' + p.full_name, [form(null, [box('two', field('Name', name), field('Mobile', phone), field('Employee ID', code), field('Department', dept), field('Designation', desig), field('Joining date', join),
+    field('Work type', work), field('Shift', shift), me.role === 'owner' ? field('Role', roles) : null)], 'Save', async () => {
+    const change = {full_name:name.value.trim(), phone:phone.value.trim() || null, emp_code:code.value.trim() || null, department:dept.value.trim() || null, designation:desig.value.trim() || null, joining_date:join.value || null, is_field:work.value === 'field'};
+    if (me.role === 'owner') change.role = roles.value;
+    let r = await db.from('employees').update(change).eq('id', p.id);
+    if (r.error) { alert(r.error.message.includes('employees_emp_code') ? 'This Employee ID is already used.' : 'Could not save: ' + r.error.message); return false; }
+    if ((shift.value || null) !== (p.shift_id || null)) r = await db.rpc('set_shift', {emp:p.id, p_shift:shift.value || null});
+    if (await act(Promise.resolve(r))) closeModal();
+    return false;
+  }), box('tools', extra)]);
+}
+
+/* ---------- pages ---------- */
+function monthSlip(p, m) { return X.salary_slips.find(s => s.employee_id === p.id && s.month === m + '-01'); }
+function payStatus(s) { return !s ? ['Pending', 'y'] : s.on_hold ? ['Hold', 'r'] : s.paid_on ? ['Paid', 'g'] : ['Processing', 'y']; }
+
+function dashboard() {
+  const S = staff(), t = today();
+  const rows = register(t, t);
+  const present = rows.filter(r => r.inn), late = present.filter(r => r.late), onLeave = rows.filter(r => !r.inn && r.leave), offDay = rows.filter(r => !r.inn && ['Holiday','Weekly Off'].includes(r.status)).length, absent = Math.max(0, rows.length - present.length - onLeave.length - offDay);
+  const onTime = present.length - late.length, total = rows.length || 1;
+  const open = X.job_openings.filter(j => j.status === 'open').reduce((a, j) => a + j.positions, 0);
+  const parts = [['On time', onTime, '#22a55a'], ['Late', late.length, '#f0ab2e'], ['On leave', onLeave.length, '#4f8ef7'], ['Not punched', absent, '#dd4b55'], ['Holiday / Off', offDay, '#aab6c8']];
+  let at = 0; const donut = el('div', null, 'donut'); donut.dataset.mid = present.length + '/' + rows.length;
+  donut.style.background = rows.length ? 'conic-gradient(' + parts.map(([, n, c]) => { const a = at; at += n / total * 100; return c + ' ' + a + '% ' + at + '%'; }).join(',') + ')' : '#e3e9f1';
+  const legend = box('legend', parts.map(([l, n, c]) => { const s = el('span'), i = el('i'); i.style.background = c; add(s, i, document.createTextNode(l + ' ' + n)); return s; }));
+  const pend = pendingList();
+  const events = [];
+  for (const a of A.filter(a => a.work_date === t)) events.push([a.punched_at, nameOf(a.employee_id) + (a.punch_type === 'in' ? ' punched in (' : ' punched out (') + hm(a.punched_at) + ')' + (a.mocked ? ' · FAKE GPS WARNING' : '')]);
+  const ev = (list, text) => list.slice(0, 15).forEach(r => events.push([r.created_at, text(r)]));
+  ev(X.leave_requests, r => nameOf(r.employee_id) + "'s leave request: " + r.status);
+  ev(X.expenses, r => nameOf(r.employee_id) + "'s expense " + rs(r.amount) + ': ' + r.status);
+  ev(X.corrections, r => nameOf(r.employee_id) + "'s attendance correction: " + r.status);
+  ev(X.documents, r => nameOf(r.employee_id) + "'s document " + r.title + ': ' + r.status);
+  ev(X.tickets, r => nameOf(r.employee_id) + ' asked for help: ' + r.category);
+  ev(people.filter(p => p.role !== 'owner').slice().sort((a, b) => b.created_at.localeCompare(a.created_at)), p => 'New employee: ' + p.full_name + (p.status === 'pending' ? ' (waiting)' : ''));
+  events.sort((a, b) => b[0].localeCompare(a[0]));
+  const newThisMonth = S.filter(p => (p.joining_date || '').startsWith(t.slice(0,7))).length;
+  const glance = box('glance', stat('Total Employees', S.length), stat('Present Today', present.length), stat('On Leave', onLeave.length), stat('Open Positions', open));
+  const trend = card('Last 7 days attendance', days(ymd(Date.now() - 6 * 864e5), t).map(d => {
+    const n = new Set(A.filter(a => a.work_date === d && a.punch_type === 'in' && S.some(p => p.id === a.employee_id)).map(a => a.employee_id)).size;
+    const bar = el('div', null, 'bar'); bar.style.width = (S.length ? n * 100 / S.length : 0) + '%';
+    return box(null, el('small', day(d) + ' · ' + n + ' of ' + S.length), bar);
+  }));
+  const month = t.slice(0,7), slips = X.salary_slips.filter(s => s.month === month + '-01'), set = S.map(p => salaries[p.id]).filter(Boolean);
+  const money = card('Money this month', row('Monthly salary (net)', set.length + ' of ' + S.length + ' set', el('b', rs(set.reduce((a, x) => a + gross(x) - cut(x), 0)))),
+    row('Salary slips published', slips.length + ' this month', el('b', rs(slips.reduce((a, s) => a + Number(s.net), 0)))),
+    row('Approved expenses', 'This month', el('b', rs(X.expenses.filter(e => e.status === 'approved' && e.spent_on.startsWith(month)).reduce((a, e) => a + Number(e.amount), 0)))),
+    row('New joiners', 'This month', el('b', String(newThisMonth))));
+  const news = card('Company News', box('list', X.announcements.length ? X.announcements.slice(0, 5).map(n => row(n.title, n.body || day(ymd(n.created_at)))) : empty('No announcements yet.')),
+    btn('New announcement', () => go('News & Top 5'), 'alt'));
+  return [el('h1', 'Welcome, ' + me.full_name),
+    box('grid', card('At a Glance', glance), card("Today's Attendance", donut, legend), card('Pending Actions (' + pend.length + ')', box('list', pend.length ? actionRows(pend) : empty('Nothing is waiting for you.')))),
+    box('grid', card('Recent Updates', box('list', events.length ? events.slice(0, 25).map(([at2, text]) => row(text, day(ymd(at2)) + ' ' + hm(at2))) : empty('No activity yet.'))), news, money),
+    trend];
+}
+
+function employeesPage() {
+  const depts = [...new Set(people.map(p => p.department).filter(Boolean))].sort();
+  const holder = el('div'), month = today().slice(0,7);
+  const paint = () => {
+    const q = F.q.toLowerCase();
+    const list = people.filter(p => p.status !== 'pending' && (!F.dept || p.department === F.dept) && (!F.status || p.status === F.status)
+      && [p.full_name, p.email, p.phone, p.emp_code].join(' ').toLowerCase().includes(q));
+    holder.replaceChildren(table(['', 'Name (Emp ID)', 'Department', 'Role', 'Join Date', 'Salary Status', 'Actions'], list.map(p => {
+      const [s, c] = p.role === 'owner' ? ['--', ''] : payStatus(monthSlip(p, month));
+      return [el('span', initials(p.full_name), 'avatar'), add(el('div'), el('b', p.full_name), el('br'), el('small', p.emp_code || '', 'empty')), p.department,
+        p.designation || (p.role === 'employee' ? 'Employee' : p.role.toUpperCase()), day(p.joining_date), pill(s, c),
+        [btn('Profile', () => profile(p), 'alt'), editable(p) ? btn('Edit', () => editEmployee(p), 'alt') : null]];
+    }), 'No employees found.'));
+  };
+  const search = input('search', F.q, null, 'Search name, ID, email or mobile'); search.oninput = () => { F.q = search.value; paint(); };
+  paint();
+  const pending = people.filter(p => p.status === 'pending');
+  return [head('All Employees', btn('Download CSV', () => REPORTS.find(r => r.id === 'staff').download(), 'alt')),
+    pending.length ? card('Join requests (' + pending.length + ')', pending.map(p => row(p.full_name, [p.email, p.phone].filter(Boolean).join(' · '), ...joinButtons(p)))) : null,
+    card(null, box('tools', search, select([['', 'All departments'], ...depts.map(d => [d, d])], F.dept, v => { F.dept = v; paint(); }, 'Department'),
+      select([['active', 'Active'], ['inactive', 'Inactive'], ['', 'All status']], F.status, v => { F.status = v; paint(); }, 'Status'))), holder,
+    card('Company code for new employees', el('b', company.company_code))];
+}
+
+async function setRange(k, v) { if (!v) return; F[k] = v; if (F.from > F.to) F[k === 'from' ? 'to' : 'from'] = v; await refresh(); }
+function attendanceDetails(r) {
+  const items = [];
+  for (const a of [r.inn, r.out].filter(Boolean)) {
+    const label = a.punch_type === 'in' ? 'Punch In ' : 'Punch Out ';
+    if (a.source === 'correction') { items.push(row(label + hm(a.punched_at), 'Added by approved correction')); continue; }
+    items.push(row(label + hm(a.punched_at), (a.distance_m == null ? 'Distance not recorded' : a.distance_m + ' m from office') + (a.field_work ? ' · Field work' : '') + (a.mocked ? ' · FAKE GPS WARNING' : ''),
+      btn('Photo', async () => { const img = await punchPhoto(a); if (img) modal(nameOf(r.p.id), [img]); }, 'alt'),
+      btn('Map', () => window.open('https://www.google.com/maps?q=' + Number(a.lat) + ',' + Number(a.lng), '_blank', 'noopener'), 'alt')));
+  }
+  modal(r.p.full_name + ' · ' + day(r.d), [items.length ? items : empty('No punch on this day.'), r.leave ? row('Approved leave', typeName(r.leave.type_id)) : null]);
+}
+function attendancePage() {
+  const all_ = register(F.from, F.to);
+  const working = all_.filter(r => !['Holiday','Weekly Off','Not punched'].includes(r.status)), present = all_.filter(r => r.inn);
+  const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '--';
+  const list = all_.filter(r => !F.att || r.status === F.att);
+  const corr = X.corrections.filter(c => c.status === 'pending');
+  return [head('Attendance Dashboard', input('date', F.from, v => setRange('from', v)), input('date', F.to, v => setRange('to', v)),
+      select([['', 'Status (All)'], ...['On-Time','Present','Late','Half Day','Absent','On Leave','Not punched','Holiday','Weekly Off'].map(s => [s, s])], F.att, v => { F.att = v; render(); }, 'Status')),
+    stats([['Average Attendance Rate', pct(present.filter(r => !['Holiday','Weekly Off'].includes(r.status)).length, working.length)], ['On-Time Percentage', pct(present.filter(r => !r.late).length, present.length)],
+      ['Unexcused Absences', all_.filter(r => r.status === 'Absent').length + ' days'], ['Total Overtime Hours', Math.round(all_.reduce((a, r) => a + r.over, 0) / 60) + ' hrs']]),
+    corr.length ? card('Correction requests (' + corr.length + ')', corr.map(c => row(nameOf(c.employee_id) + ' · ' + day(c.work_date), 'In ' + (c.in_time?.slice(0,5) || '--') + ', Out ' + (c.out_time?.slice(0,5) || '--') + ' · ' + c.reason, ...approveBtns('correction', c)))) : null,
+    table(['Name (Emp ID)', 'Date', 'Clock In', 'Clock Out', 'Duration', 'Status', 'Actions'], list.map(r => [who(r.p.id), day(r.d), hm(r.inn?.punched_at), hm(r.out?.punched_at), dur(r.mins),
+      pill(r.status, r.c), btn('View Details', () => attendanceDetails(r), 'alt')]), 'No attendance for this filter.'),
+    company.office_lat == null ? card('Office location not set', empty('Office staff cannot punch until you set it.'), btn('Open Settings', () => go('Settings'))) : null];
+}
+
+function publishModal(p, month) {
+  const s = monthSlip(p, month), bonus = input('number', s?.bonus ?? 0), lop = input('number', s?.lop ?? 0), info = el('p', 'Loading days...', 'empty');
+  bonus.min = lop.min = 0; bonus.step = lop.step = '0.01';
+  modal('Salary slip · ' + p.full_name, [info, form(null, [field('Bonus (₹)', bonus), field('Loss of pay (₹)', lop)], s ? 'Publish again' : 'Publish', async () => {
+    if (await act(db.rpc('publish_slip', {emp:p.id, p_month:month + '-01', p_bonus:+bonus.value || 0, p_lop:+lop.value || 0}))) closeModal(); return false; })]);
+  db.rpc('month_summary', {emp:p.id, p_month:month + '-01'}).then(r => { const d = r.data; info.textContent = d ? 'Present ' + d.present + ' · Leave ' + d.leave + ' · Absent ' + d.absent + ' · Late ' + d.late + ' · Half day ' + d.half : ''; });
+}
+function payrollRows(month) {
+  return staff().map(p => {
+    const s = monthSlip(p, month), x = s || salaries[p.id];
+    const allow = x ? Number(x.hra||0) + Number(x.allowance||0) + Number(s?.bonus||0) : null;
+    const ded = x ? cut(x) + Number(s?.lop||0) : null;
+    const g = x ? Number(x.basic||0) + allow : null;
+    return {p, s, x, allow, ded, gross:g, net: s ? Number(s.net) : x ? g - ded : null, status: payStatus(s)};
+  });
+}
+function payrollPage() {
+  const all_ = payrollRows(F.month), pub = all_.filter(r => r.s), total = pub.reduce((a, r) => a + r.net, 0);
+  const state = !pub.length ? 'Not started' : pub.length === all_.length && pub.every(r => r.s.paid_on) ? 'Completed' : 'Processing';
+  const list = all_.filter(r => !F.pay || r.status[0] === F.pay);
+  const setStatus = (s, v) => act(db.rpc('set_slip_status', {p_id:s.id, p_status:v}));
+  return [head('Payroll Dashboard', input('month', F.month, v => { if (v) { F.month = v; render(); } }), select([['', 'Status (All)'], ...['Pending','Processing','Paid','Hold'].map(s => [s, s])], F.pay, v => { F.pay = v; render(); }, 'Status'),
+      btn('Download CSV', () => REPORTS.find(r => r.id === 'payroll').download(), 'alt')),
+    stats([['Total Payroll (published)', rs(total)], ['Average Salary', pub.length ? rs(total / pub.length) : '--'], ['New Hires Paid', pub.filter(r => r.s.paid_on && (r.p.joining_date || '').startsWith(F.month)).length], ['Payroll Status', state]]),
+    table(['Name (Emp ID)', 'Salary Status', 'Basic Salary', 'Deductions', 'Allowances', 'Gross Pay', 'Net Pay', 'Actions'], list.map(r => {
+      const actions = [];
+      if (canManage(r.p.id)) {
+        if (!salaries[r.p.id]) actions.push(btn('Set salary', () => salaryModal(r.p, false)));
+        else actions.push(btn(r.s ? 'Edit slip' : 'Publish slip', () => publishModal(r.p, F.month), r.s ? 'alt' : ''));
+        if (r.s) actions.push(btn(r.s.paid_on ? 'Undo paid' : 'Mark paid', () => setStatus(r.s, r.s.paid_on ? 'processing' : 'paid'), r.s.paid_on ? 'alt' : 'ok'),
+          btn(r.s.on_hold ? 'Release' : 'Hold', () => setStatus(r.s, r.s.on_hold ? 'processing' : 'hold'), 'bad'));
+      }
+      return [who(r.p.id), pill(...r.status), r.x ? rs(r.x.basic) : '--', r.x ? rs(r.ded) : '--', r.x ? rs(r.allow) : '--', r.x ? rs(r.gross) : '--', r.net == null ? '--' : rs(r.net), actions];
+    }), 'No employees.')];
+}
+
+function leavePage() {
+  const year = today().slice(0,4), L = X.leave_requests.filter(l => l.from_date.startsWith(year) && l.status !== 'cancelled');
+  const n = s => L.filter(l => l.status === s).length, list = X.leave_requests.filter(l => !F.leave || l.status === F.leave);
+  return [head('Leave Dashboard', select([['', 'Leave Status (All)'], ...['pending','approved','rejected','cancelled'].map(s => [s, s[0].toUpperCase() + s.slice(1)])], F.leave, v => { F.leave = v; render(); }, 'Status'),
+      btn('Leave types', () => go('Settings'), 'alt')),
+    stats([['Leave Applications ' + year, L.length], ['Average Leave Duration', L.length ? (L.reduce((a, l) => a + Number(l.days), 0) / L.length).toFixed(1) + ' days' : '--'],
+      ['On Leave Today', L.filter(l => l.status === 'approved' && l.from_date <= today() && l.to_date >= today()).length], ['Approved / Pending', n('approved') + ' / ' + n('pending')]]),
+    table(['Name (Emp ID)', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Status', 'Action'], list.map(l => [who(l.employee_id), typeName(l.type_id), day(l.from_date), day(l.to_date), String(Number(l.days)), stPill(l.status),
+      [btn('View', () => modal(nameOf(l.employee_id), [row('Leave type', typeName(l.type_id)), row('Dates', day(l.from_date) + ' to ' + day(l.to_date)), row('Reason', l.reason), row('HR note', l.note || '--'),
+        person(l.employee_id) ? [el('h3', 'Balance this year'), leaveBalances(person(l.employee_id))] : null]), 'alt'), ...approveBtns('leave', l)]]), 'No leave requests.')];
+}
+
+function expensesPage() {
+  const E_ = X.expenses, sum = s => E_.filter(e => e.status === s).reduce((a, e) => a + Number(e.amount), 0);
+  return [head('Expense Claims'), stats([['Claims', E_.length], ['Waiting', rs(sum('pending'))], ['Approved', rs(sum('approved'))], ['Rejected', rs(sum('rejected'))]]),
+    table(['Name (Emp ID)', 'Category', 'Date', 'Amount', 'Details', 'Status', 'Action'], E_.map(e => [who(e.employee_id), e.category, day(e.spent_on), rs(e.amount), e.description, stPill(e.status),
+      [e.receipt_path ? btn('Receipt', () => openFile(e.receipt_path), 'alt') : null, ...approveBtns('expense', e)]]), 'No expense claims.')];
+}
+
+const STAGES = ['Initial Screening','Review','Interview 1','Interview 2','Tech Interview','Offer','Onboarding','Offer Declined'];
+const CSTATUS = {active:['Active','g'], on_hold:['On-Hold','y'], hired:['Hired','g'], closed:['Closed','r']};
+function candidateModal(c) {
+  const name = input('text', c?.name), phone = input('tel', c?.phone), email = input('email', c?.email), applied = input('date', c?.applied_on || today()); name.required = true; applied.required = true;
+  const job = select(X.job_openings.map(j => [j.id, j.title]), c?.job_id || X.job_openings[0].id);
+  const source = select(['LinkedIn','Referrals','Company Site','Job Board','Walk-in','Other'].map(s => [s, s]), c?.source || 'LinkedIn');
+  const stage = select(STAGES.map(s => [s, s]), c?.stage || STAGES[0]);
+  const status = select(Object.entries(CSTATUS).map(([k, v]) => [k, v[0]]), c?.status || 'active');
+  modal(c ? 'Candidate · ' + c.name : 'Add candidate', [form(null, [box('two', field('Name', name), field('Job position', job), field('Mobile', phone), field('Email', email), field('Source', source), field('Applied on', applied), field('Stage', stage), field('Status', status))], 'Save', async () => {
+    const v = {company_id:me.company_id, job_id:job.value, name:name.value.trim(), phone:phone.value.trim() || null, email:email.value.trim() || null, source:source.value, stage:stage.value, status:status.value,
+      applied_on:applied.value, hired_on: status.value === 'hired' ? (c?.hired_on || today()) : null};
+    if (await act(c ? db.from('candidates').update(v).eq('id', c.id) : db.from('candidates').insert(v))) closeModal(); return false; }),
+    c ? btn('Delete candidate', async () => { if (confirm('Delete ' + c.name + '?') && await act(db.from('candidates').delete().eq('id', c.id))) closeModal(); }, 'bad') : null]);
+}
+function jobModal() {
+  const title = input('text'), dept = input('text'), pos = input('number', 1); title.required = true; pos.min = 1; pos.required = true;
+  modal('New job opening', [form(null, [field('Job title', title), field('Department', dept), field('Number of positions', pos)], 'Add', async () => {
+    if (await act(db.from('job_openings').insert({company_id:me.company_id, title:title.value.trim(), department:dept.value.trim() || null, positions:+pos.value}))) closeModal(); return false; })]);
+}
+function recruitmentPage() {
+  const C = X.candidates, open = X.job_openings.filter(j => j.status === 'open');
+  const hired = C.filter(c => c.status === 'hired' && c.hired_on);
+  const avg = hired.length ? Math.round(hired.reduce((a, c) => a + Math.max(0, (new Date(c.hired_on) - new Date(c.applied_on)) / 864e5), 0) / hired.length) + ' days' : '--';
+  const bySource = {}; C.forEach(c => bySource[c.source] = (bySource[c.source] || 0) + 1);
+  const top = Object.entries(bySource).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s, n]) => s + ' ' + Math.round(n * 100 / C.length) + '%').join(', ') || '--';
+  const list = C.filter(c => !F.job || c.job_id === F.job), jobName = id => X.job_openings.find(j => j.id === id)?.title;
+  return [head('Recruitment Dashboard', select([['', 'Job Position (All)'], ...X.job_openings.map(j => [j.id, j.title])], F.job, v => { F.job = v; render(); }, 'Job'),
+      btn('New job opening', jobModal, 'alt'), btn('Add candidate', () => X.job_openings.length ? candidateModal() : alert('Add a job opening first.'))),
+    stats([['Open Job Positions', open.reduce((a, j) => a + j.positions, 0)], ['Total Applications', C.length], ['Average Time to Hire', avg], ['Sourcing Channels (Top 3)', top]]),
+    table(['Candidate Name', 'Job Position', 'Source', 'Applied On', 'Stage', 'Status', 'Action'], list.map(c => [add(el('div'), el('b', c.name), el('br'), el('small', c.phone || c.email || '', 'empty')), jobName(c.job_id), c.source, day(c.applied_on), c.stage,
+      pill(...CSTATUS[c.status]), btn('View / Edit', () => candidateModal(c), 'alt')]), 'No candidates yet.'),
+    card('Job openings', X.job_openings.length ? X.job_openings.map(j => row(j.title, [j.department, j.positions + ' position(s)', j.status].filter(Boolean).join(' · '),
+      btn(j.status === 'open' ? 'Close' : 'Reopen', () => act(db.from('job_openings').update({status:j.status === 'open' ? 'closed' : 'open'}).eq('id', j.id)), 'alt'))) : empty('No job openings yet.'))];
+}
+
+/* ---------- reports: always built from live data ---------- */
+const report = (id, name, category, build) => ({id, name, category, build,
+  download() { csv(name.replace(/ /g, '-') + '-' + today(), build()); },
+  view() { const [h, ...r] = build(); modal(name, [box('noprint tools', btn('Print / Save PDF', () => window.print()), btn('Download CSV', () => this.download(), 'alt')), el('h3', company.name + ' · ' + name), (printing = true, table(h, r, 'No data for this period.'))], true); printing = false; }});
+const REPORTS = [
+  report('attendance', 'Monthly Attendance Summary', 'Attendance', () => {
+    const from = F.month + '-01', rows = register(from, F.month + '-31');
+    return [['Emp ID','Name','Present','Late','Half Day','On Leave','Absent','Hours'], ...staff().map(p => { const r = rows.filter(x => x.p.id === p.id), n = s => r.filter(x => x.status === s).length;
+      return [p.emp_code, p.full_name, r.filter(x => x.inn).length, r.filter(x => x.late).length, n('Half Day'), n('On Leave'), n('Absent'), (r.reduce((a, x) => a + (x.mins || 0), 0) / 60).toFixed(1)]; })]; }),
+  report('payroll', 'Payroll Report', 'Payroll', () => [['Emp ID','Name','Status','Basic','Allowances','Deductions','Gross','Net'], ...payrollRows(F.month).map(r => [r.p.emp_code, r.p.full_name, r.status[0], r.x?.basic ?? '', r.allow ?? '', r.ded ?? '', r.gross ?? '', r.net ?? ''])]),
+  report('leave', 'Leave Report', 'Leave', () => [['Emp ID','Name','Type','From','To','Days','Status'], ...X.leave_requests.filter(l => l.from_date.startsWith(F.month.slice(0,4))).map(l => [person(l.employee_id)?.emp_code, nameOf(l.employee_id), typeName(l.type_id), l.from_date, l.to_date, Number(l.days), l.status])]),
+  report('expense', 'Expense Report', 'Expenses', () => [['Emp ID','Name','Date','Category','Amount','Status','Details'], ...X.expenses.filter(e => e.spent_on.startsWith(F.month)).map(e => [person(e.employee_id)?.emp_code, nameOf(e.employee_id), e.spent_on, e.category, e.amount, e.status, e.description])]),
+  report('staff', 'Employee Directory', 'Employees', () => [['Emp ID','Name','Email','Mobile','Department','Designation','Role','Joining Date','Status'], ...people.filter(p => p.status !== 'pending').map(p => [p.emp_code, p.full_name, p.email, p.phone, p.department, p.designation, p.role, p.joining_date, p.status])]),
+  report('hiring', 'Recruitment Report', 'Recruitment', () => [['Name','Job','Source','Applied On','Stage','Status'], ...X.candidates.map(c => [c.name, X.job_openings.find(j => j.id === c.job_id)?.title, c.source, c.applied_on, c.stage, CSTATUS[c.status][0]])])
+];
+function reportsPage() {
+  // monthly attendance needs that month's punches
+  return [head('Reports Dashboard', input('month', F.month, async v => { if (!v) return; F.month = v; F.from = v + '-01' < F.from ? v + '-01' : F.from; await refresh(); })),
+    table(['Report Name', 'Category', 'Data Period', 'Action'], REPORTS.map(r => [el('b', r.name), r.category, ['staff','hiring'].includes(r.id) ? 'Till today' : r.id === 'leave' ? F.month.slice(0,4) : F.month,
+      [btn('View', () => r.view(), 'alt'), btn('Download', () => r.download(), 'alt')]]), '')];
+}
+
+let picked = null;
+function newsPage() {
+  if (picked === null) picked = X.leaderboard.map(b => b.employee_id);
+  const top = card('Top 5 performers');
+  const paint = () => {
+    top.replaceChildren(el('h3', 'Top 5 performers'), empty('Click names in order, 1st to 5th. Click again to remove. Then press Publish.'),
+      box('tools', staff().map(p => { const i = picked.indexOf(p.id); return btn((i < 0 ? '' : (i + 1) + '. ') + p.full_name, () => { if (i >= 0) picked.splice(i, 1); else if (picked.length < 5) picked.push(p.id); else return alert('Only 5 can be chosen.'); paint(); }, i < 0 ? 'alt' : ''); })),
+      el('p'), btn('Publish Top 5', async () => { if (!picked.length) return alert('First click the names, 1st to 5th. Then press Publish.'); const n = picked.length;
+        if (await act(db.rpc('set_leaderboard', {ids:picked}))) alert('Top ' + n + ' published. Employees can see it in the app.'); }, 'ok'),
+      el('p', 'Published now: ' + (X.leaderboard.map(b => b.rank + '. ' + nameOf(b.employee_id)).join(', ') || 'nobody'), 'empty'));
+  };
+  paint();
+  const title = input('text'), body = el('textarea'); title.required = true; title.maxLength = 120; body.maxLength = 2000;
+  return [head('News & Top 5'), top,
+    form('New announcement (sent to everyone)', [field('Title', title), field('Message', body)], 'Publish', () => act(db.from('announcements').insert({company_id:me.company_id, title:title.value.trim(), body:body.value.trim()}))),
+    card('Announcements', X.announcements.length ? X.announcements.slice(0, 30).map(n => row(n.title, n.body, btn('Delete', () => confirm('Delete this announcement?') ? act(db.from('announcements').delete().eq('id', n.id)) : null, 'bad'))) : empty('No announcements yet.'))];
+}
+
+function documentsPage() {
+  const to = select(staff().map(p => [p.id, p.full_name]), staff()[0]?.id), title = input('text'), file = el('input'); file.type = 'file'; file.accept = 'image/jpeg,image/png,application/pdf'; title.required = file.required = true;
+  return [head('Documents'),
+    form('Send a document to an employee', [field('Employee', to), field('Name of the document', title), field('File (photo or PDF, up to 5 MB)', file)], 'Upload', async () => {
+      const f = file.files[0]; if (!to.value || !f) return false;
+      const path = to.value + '/' + Date.now() + '.' + f.name.split('.').pop().toLowerCase().replace(/[^a-z]/g, '');
+      const up = await db.storage.from('documents').upload(path, f, {contentType:f.type});
+      if (up.error) { alert('Could not upload: ' + up.error.message); return false; }
+      return act(db.rpc('add_document', {emp:to.value, p_title:title.value.trim(), p_path:path})); }),
+    table(['Name (Emp ID)', 'Document', 'From', 'Status', 'Action'], X.documents.map(d => [who(d.employee_id), d.title, d.by_hr ? 'HR' : 'Employee', stPill(d.status),
+      [btn('View', () => openFile(d.path), 'alt'), ...approveBtns('document', d)]]), 'No documents yet.')];
+}
+
+function supportPage() {
+  return [head('Help & Support'), table(['Name (Emp ID)', 'Category', 'Message', 'Reply', 'Status', 'Action'], X.tickets.map(t => [who(t.employee_id), t.category, t.message, t.reply, pill(t.status === 'open' ? 'Open' : 'Closed', t.status === 'open' ? 'y' : 'g'),
+    t.status === 'open' && canManage(t.employee_id) ? btn('Reply', () => reply(t)) : '']), 'No support requests.')];
+}
+
+function settingsPage() {
+  const radius = input('number', company.office_radius); radius.min = 30; radius.max = 5000;
+  const location_ = card('Office location', el('p', company.office_lat == null ? 'Not set. Office staff cannot punch until you set it.' : 'Set: ' + Number(company.office_lat).toFixed(5) + ', ' + Number(company.office_lng).toFixed(5)),
+    field('Allowed distance (metres)', radius), btn('Set to my current location', () => {
+      if (!navigator.geolocation) return alert('This browser has no location.');
+      navigator.geolocation.getCurrentPosition(async pos => { const c = pos.coords;
+        if (c.accuracy > 150) return alert('GPS is weak (' + Math.round(c.accuracy) + ' m). Try near a window or on a phone.');
+        if (confirm('Set office here? Accuracy ' + Math.round(c.accuracy) + ' m')) await act(db.rpc('set_office_location', {p_lat:c.latitude, p_lng:c.longitude, p_radius:parseInt(radius.value, 10) || 200}));
+      }, () => alert('Allow location permission and try again.'), {enableHighAccuracy:true, timeout:20000}); }), empty('Press this only while you are standing at the office.'));
+  const boxes = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d, i) => { const c = el('input'); c.type = 'checkbox'; c.checked = (company.weekly_off || []).includes(i); const l = el('label'); add(l, c, document.createTextNode(' ' + d)); return [l, c]; });
+  const half = input('number', company.half_day_hours); half.min = 0; half.max = 12; half.step = '0.5';
+  const rules = form('Weekly off and half day', [box('tools', boxes.map(b => b[0])), field('Half day if worked less than (hours)', half)], 'Save rules', async () => {
+    await act(db.rpc('set_rules', {p_weekly_off:boxes.flatMap(([, c], i) => c.checked ? [i] : []), p_half_day:half.value === '' ? null : +half.value})); return false; });
+  const ln = input('text'), lq = input('number'); ln.required = true; lq.min = 0; lq.step = '0.5';
+  const leave = form('Leave types', [X.leave_types.map(t => row(t.name + (t.active ? '' : ' (off)'), t.yearly_quota == null ? 'No limit' : Number(t.yearly_quota) + ' days a year',
+      btn('Change days', () => { const v = prompt('Days per year (empty = no limit)', t.yearly_quota ?? ''); return v === null ? null : act(db.from('leave_types').update({yearly_quota:v.trim() === '' ? null : +v}).eq('id', t.id)); }, 'alt'),
+      btn(t.active ? 'Turn off' : 'Turn on', () => act(db.from('leave_types').update({active:!t.active}).eq('id', t.id)), 'alt'))),
+    field('New leave type', ln), field('Days per year (empty = no limit)', lq)], 'Add leave type', () => act(db.from('leave_types').insert({company_id:me.company_id, name:ln.value.trim(), yearly_quota:lq.value === '' ? null : +lq.value})));
+  const hd = input('date'), hn = input('text'), opt = el('input'); opt.type = 'checkbox'; hd.required = hn.required = true; const ol = el('label'); add(ol, opt, document.createTextNode(' Optional holiday'));
+  const hols = form('Holiday calendar', [box('list', X.holidays.filter(h => h.day >= today().slice(0,4)).map(h => row(h.name + (h.optional ? ' (optional)' : ''), day(h.day),
+      btn('Exclude', () => confirm('Exclude ' + h.name + ' from the holiday list?') ? act(db.from('holidays').delete().eq('company_id', me.company_id).eq('day', h.day)) : null, 'bad')))),
+    field('Date', hd), field('Holiday name', hn), ol], 'Add holiday', () => act(db.from('holidays').insert({company_id:me.company_id, day:hd.value, name:hn.value.trim(), optional:opt.checked})));
+  const sn = input('text'), ss = input('time'), se = input('time'), sb = input('number', 60), sg = input('number', 0); sn.required = ss.required = se.required = true; sb.min = sg.min = 0;
+  const shifts = form('Shifts', [X.shifts.map(s => row(s.name, s.start_time.slice(0,5) + ' - ' + s.end_time.slice(0,5) + ', break ' + s.break_min + ' min, late after ' + s.grace_min + ' min',
+      btn('Remove', () => confirm('Remove ' + s.name + '?') ? act(db.from('shifts').delete().eq('id', s.id)) : null, 'bad'))),
+    field('Shift name', sn), box('two', field('Start time', ss), field('End time', se), field('Break (minutes)', sb), field('Late allowed (minutes)', sg)), empty('Assign a shift from Employees, Edit.')], 'Add shift',
+    () => act(db.from('shifts').insert({company_id:me.company_id, name:sn.value.trim(), start_time:ss.value, end_time:se.value, break_min:+sb.value || 0, grace_min:+sg.value || 0})));
+  const billing = me.role !== 'owner' ? null : card('Office Mitra subscription', row('Price', '₹' + company.price_per_employee + ' per employee per month'),
+    row('Billable employees', staff().length + ' of ' + company.employee_limit), row('Valid till', company.valid_till ? day(company.valid_till) : 'No end date set'),
+    X.invoices.map(i => row(i.month.slice(0,7), i.status, el('b', rs(i.amount)))));
+  return [head('Settings'), box('grid', location_, rules, leave), box('grid', hols, shifts, billing)];
+}
+
+/* ---------- navigation ---------- */
+const ICON = {Dashboard:'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', Employees:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0114 0v1M16 3.5a4 4 0 010 7.5M22 21v-1a6 6 0 00-4-5.6',
+  Attendance:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2', Payroll:'M6 2h9l4 4v16H6zM9 9h7M9 13h7M9 17h4', Leave:'M3 5h18v16H3zM3 10h18M8 2v5M16 2v5', Expenses:'M2 6h20v13H2zM2 10h20M6 15h4',
+  Recruitment:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M19 8v6M16 11h6', Reports:'M4 2h16v20H4zM8 17v-4M12 17V8M16 17v-6', 'News & Top 5':'M3 11v3l12 5V6zM15 9a4 4 0 010 7M6 15v5h3v-4',
+  Documents:'M3 6h6l2 2h10v12H3z', Support:'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9a2.5 2.5 0 113.5 2.3c-.7.3-1 .9-1 1.700M12 17h.01', Settings:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'};
+const PAGES = {Dashboard:dashboard, Employees:employeesPage, Attendance:attendancePage, Payroll:payrollPage, Leave:leavePage, Expenses:expensesPage, Recruitment:recruitmentPage, Reports:reportsPage,
+  'News & Top 5':newsPage, Documents:documentsPage, Support:supportPage, Settings:settingsPage};
+const waiting = list => list.filter(r => r.status === 'pending').length;
+function drawNav() {
+  const counts = {Employees:people.filter(p => p.status === 'pending').length, Attendance:waiting(X.corrections), Leave:waiting(X.leave_requests), Expenses:waiting(X.expenses), Documents:waiting(X.documents), Support:X.tickets.filter(t => t.status === 'open').length};
+  $('nav').replaceChildren(...Object.keys(PAGES).map(n => {
+    const b = el('button', null, n === page ? 'on' : ''), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); path.setAttribute('d', ICON[n]); svg.append(path);
+    add(b, svg, el('span', n), counts[n] ? el('span', counts[n], 'count') : null); b.onclick = () => go(n); return b;
+  }));
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  $('bellc').textContent = total; $('bellc').hidden = !total;
+}
+function render() {
+  $('cname').textContent = company.name; $('ccode').textContent = 'Company code: ' + company.company_code;
+  $('myname').textContent = me.full_name; $('myrole').textContent = me.role === 'owner' ? 'Owner' : 'HR'; $('myav').textContent = initials(me.full_name);
+  drawNav();
+  const y = scrollY; $('main').replaceChildren(); add($('main'), PAGES[page]()); scrollTo(0, y);
+}
+function go(n) { page = n; picked = null; $('side').classList.remove('open'); render(); scrollTo(0, 0); }
+
+F.to = today(); F.from = F.to.slice(0,8) + '01'; F.month = F.to.slice(0,7);
+$('menu').onclick = () => $('side').classList.toggle('open');
+$('bell').onclick = () => { const P = pendingList(); modal('Pending actions (' + P.length + ')', P.length ? actionRows(P) : [empty('Nothing is waiting for you.')]); };
+// buttons inside a popup act on fresh data, so the popup closes after them
+$('box').addEventListener('click', e => { if (['Approve','Decline','Reject','Same person, new phone'].includes(e.target.textContent)) closeModal(); });
+$('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
+$('lform').onsubmit = async ev => { ev.preventDefault(); $('msg').textContent = '';
+  const {error} = await db.auth.signInWithPassword({email:$('email').value.trim(), password:$('pass').value});
+  if (error) $('msg').textContent = 'Wrong email or password.'; else await load(); };
+$('signup').onclick = async () => {
   const email = $('email').value.trim(), password = $('pass').value;
   if (!email || password.length < 8) { $('msg').textContent = 'Enter email and a password of 8 or more characters.'; return; }
   const {data, error} = await db.auth.signUp({email, password});
   if (error) $('msg').textContent = 'Could not create account: ' + error.message;
   else if (!data.session) $('msg').textContent = 'Account created. Confirm it from your email, then login.';
-  else await load();
-};
-$('reg').onsubmit = async ev => { ev.preventDefault(); const {error} = await db.rpc('register_company', {company_name:$('rname').value.trim(), owner_name:$('oname').value.trim()});
+  else await load(); };
+$('rform').onsubmit = async ev => { ev.preventDefault(); const {error} = await db.rpc('register_company', {company_name:$('rname').value.trim(), owner_name:$('oname').value.trim()});
   if (!error) await db.rpc('set_company_contact', {p_phone:$('rphone').value.trim(), p_city:$('rcity').value.trim()});
   $('msg').textContent = error ? 'Could not register: ' + error.message : ''; await load(); };
-$('asearch').oninput = renderAdmin;
-$('cancel').onclick = () => { $('edit').hidden = true; };
-$('edit').onsubmit = async ev => { ev.preventDefault();
-  const v = id => $(id).value.trim();
-  await act(db.rpc('admin_update_company', {cid:editing, p_name:v('f_name'), p_phone:v('f_phone'), p_city:v('f_city'), p_address:v('f_address'),
-    p_limit:+v('f_limit'), p_price:+v('f_price'), p_valid_till:v('f_till') || null}));
-  if (!$('msg').textContent) $('edit').hidden = true; };
+$('out').onclick = $('out2').onclick = async () => { await db.auth.signOut(); location.reload(); };
 $('again').onclick = load;
-$('arefresh').onclick = load;
-$('adate').onchange = loadAttendance;
-$('more').onclick = () => { $('tools').hidden = !$('tools').hidden; $('more').textContent = $('tools').hidden ? 'Show all HR tools' : 'Hide HR tools'; };
-$('setloc').onclick = () => {
-  if (!navigator.geolocation) return alert('This browser has no location.');
-  navigator.geolocation.getCurrentPosition(async pos => {
-    const c = pos.coords;
-    if (c.accuracy > 150) return alert('GPS is weak (' + Math.round(c.accuracy) + ' m). Try near a window or on a phone.');
-    if (confirm('Set office here? Accuracy ' + Math.round(c.accuracy) + ' m'))
-      await act(db.rpc('set_office_location', {p_lat:c.latitude, p_lng:c.longitude, p_radius:parseInt($('radius').value, 10) || 200}));
-  }, () => alert('Allow location permission and try again.'), {enableHighAccuracy:true, timeout:20000});
-};
-$('viewer').onclick = () => { $('viewer').hidden = true; };
-$('sal').oninput = showNet;
-$('s_cancel').onclick = () => { $('sal').hidden = true; };
-$('sal').onsubmit = async ev => { ev.preventDefault();
-  const x = readSalary();
-  if (cut(x) > gross(x)) { alert('Deductions are more than earnings.'); return; }
-  $('s_save').disabled = true;
-  await act(salFor.approving ? db.rpc('approve_with_salary', {request_id:salFor.id, s:x}) : db.rpc('save_salary', {emp:salFor.id, s:x}));
-  $('s_save').disabled = false;
-  if (!$('msg').textContent) $('sal').hidden = true; else alert($('msg').textContent);
-};
-$('out').onclick = async () => { $('sal').hidden = true; $('edit').hidden = true; await db.auth.signOut(); $('msg').textContent=''; show('login'); };
-$('refresh').onclick = load;
-$('search').oninput = render;
-const title = ADMIN ? 'Super Admin' : 'HR';
-document.title = 'Office Mitra ' + title;
-document.querySelector('header b').append(' | ' + title);
-if (ADMIN) { $('signup').hidden = true; $('login').querySelectorAll('br, small').forEach(x => x.remove()); }
-</script>
-<script>
-let X = {leaves:[], corrections:[], expenses:[], documents:[], tickets:[], types:[], holidays:[], shifts:[], news:[], board:[], slips:[], invoices:[]};
-let tab = 'People', picked = null, payMonth = null;
-const waiting = a => a.filter(x => x.status === 'pending').length;
-const nameOf = id => people.find(p => p.id === id)?.full_name || 'Former employee';
-const panel = n => document.querySelector('[data-panel="' + n + '"]');
-const canManage = id => { const p = people.find(x => x.id === id); return me.role === 'owner' || (p && p.role === 'employee'); };
-const card = (title, ...kids) => { const d = el('div', null, 'card'); d.append(el('b', title), el('br'), ...kids); return d; };
-const small = t => { const s = el('small', t); s.style.display = 'block'; return s; };
-function field(label, type, value) { const l = el('label', label), i = document.createElement(type === 'textarea' ? 'textarea' : 'input'); if (type !== 'textarea') i.type = type; i.value = value ?? ''; l.append(i); return [l, i]; }
-function select(options, value) { const s = el('select'); for (const [v, t] of options) { const o = el('option', t); o.value = v; s.append(o); } if (value != null) s.value = value; return s; }
-function form(title, fields, button, fn) { const f = el('form', null, 'card'); f.append(el('b', title), ...fields, el('button', button)); f.onsubmit = async ev => { ev.preventDefault(); await fn(); }; return f; }
-function shiftSelect(p) {
-  const s = select([['', 'No shift'], ...X.shifts.map(x => [x.id, x.name + ' (' + x.start_time.slice(0,5) + ' - ' + x.end_time.slice(0,5) + ')'])], p.shift_id || '');
-  s.setAttribute('aria-label', 'Shift of ' + p.full_name);
-  s.onchange = () => act(db.rpc('set_shift', {emp:p.id, p_shift:s.value || null}));
-  return s;
-}
-async function openFile(path) {
-  const r = await db.storage.from('documents').createSignedUrl(path, 120);
-  if (r.error) return alert('Could not open the file.');
-  window.open(r.data.signedUrl, '_blank', 'noopener');
-}
-
-async function loadExtra() {
-  const q = (t, col, asc) => db.from(t).select('*').order(col, {ascending:asc}).limit(1000);
-  const res = await Promise.all([q('leave_requests','created_at',false), q('corrections','created_at',false), q('expenses','created_at',false), q('documents','created_at',false),
-    q('tickets','created_at',false), q('leave_types','name',true), q('holidays','day',true), q('shifts','name',true), q('announcements','created_at',false), q('leaderboard','rank',true), q('salary_slips','month',false), q('invoices','month',false)]);
-  if (res.some(r => r.error)) { $('msg').textContent = 'Could not load some details. Press Refresh.'; return; }
-  Object.keys(X).forEach((k, i) => X[k] = res[i].data);
-  picked = X.board.map(b => b.employee_id);
-  render(); drawTabs(); drawRequests(); drawSetup(); drawNews(); drawDocs(); await drawPayroll();
-}
-function drawTabs() {
-  const count = waiting(X.leaves) + waiting(X.corrections) + waiting(X.expenses) + waiting(X.documents) + X.tickets.filter(t => t.status==='open').length;
-  $('tabs').replaceChildren(...['People','Attendance','Requests','Payroll','Setup','News & Top 5','Documents'].map(n => {
-    const b = el('button', n + (n==='Requests' && count ? ' (' + count + ')' : ''), tab===n ? 'on' : 'alt');
-    b.onclick = () => { tab = n; document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== n); drawTabs(); };
-    return b;
-  }));
-}
-function drawRequests() {
-  const decide = (kind, id, ok) => { const note = ok ? '' : prompt('Reason for rejecting (optional)'); if (note === null) return null; return act(db.rpc('decide', {p_kind:kind, p_id:id, p_approve:ok, p_note:note})); };
-  const group = (title, kind, rows, text, extraBtn) => {
-    const wrap = el('div'); wrap.append(el('h3', title + ' (' + waiting(rows) + ' pending)'));
-    for (const r of [...rows.filter(r => r.status==='pending'), ...rows.filter(r => r.status!=='pending').slice(0, 10)]) {
-      const d = card(nameOf(r.employee_id) + ' - ' + r.status, ...text(r).map(small));
-      if (extraBtn) { const b = extraBtn(r); if (b) d.append(b); }
-      if (r.status==='pending' && canManage(r.employee_id)) d.append(btn('Approve', () => decide(kind, r.id, true)), btn('Reject', () => decide(kind, r.id, false), 'alt'));
-      else if (r.status==='pending') d.append(small('Only the company owner can decide this.'));
-      wrap.append(d);
-    }
-    if (!rows.length) wrap.append(small('Nothing yet.'));
-    return wrap;
-  };
-  const tickets = el('div'); tickets.append(el('h3', 'Support requests'));
-  for (const t of X.tickets.slice(0, 30)) {
-    const d = card(nameOf(t.employee_id) + ' - ' + t.category + ' (' + t.status + ')', small(t.message));
-    if (t.reply) d.append(small('Reply: ' + t.reply));
-    if (t.status==='open' && canManage(t.employee_id)) d.append(btn('Reply and close', () => { const v = prompt('Your reply'); return v && v.trim() ? act(db.rpc('reply_ticket', {p_id:t.id, p_reply:v.trim()})) : null; }));
-    tickets.append(d);
-  }
-  if (!X.tickets.length) tickets.append(small('Nothing yet.'));
-  const type = id => X.types.find(t => t.id === id)?.name || 'Leave';
-  panel('Requests').replaceChildren(
-    group('Leave', 'leave', X.leaves, r => [type(r.type_id) + ', ' + r.from_date + ' to ' + r.to_date + ' (' + Number(r.days) + ' days)', r.reason]),
-    group('Attendance corrections', 'correction', X.corrections, r => [r.work_date + ' | In ' + (r.in_time?.slice(0,5) || '-') + ' | Out ' + (r.out_time?.slice(0,5) || '-'), r.reason]),
-    group('Expenses', 'expense', X.expenses, r => [r.category + ' | Rs ' + Number(r.amount).toLocaleString('en-IN') + ' | ' + r.spent_on, r.description],
-      r => r.receipt_path ? btn('Receipt', () => openFile(r.receipt_path), 'alt') : null),
-    tickets);
-}
-function drawDocs() {
-  const staff = people.filter(p => p.status==='active' && canManage(p.id));
-  const who = select(staff.map(p => [p.id, p.full_name]));
-  const [tl, title] = field('Document name', 'text'), [fl, file] = field('File (PDF or photo, up to 5 MB)', 'file');
-  title.required = true; file.required = true; file.accept = 'application/pdf,image/jpeg,image/png';
-  const up = form('Send a document to an employee', [who, tl, fl], 'Upload', async () => {
-    const f = file.files[0];
-    if (f.size > 5242880) return alert('File is larger than 5 MB.');
-    const path = who.value + '/' + Date.now() + '.' + ({'application/pdf':'pdf','image/png':'png'}[f.type] || 'jpg');
-    const r = await db.storage.from('documents').upload(path, f, {contentType:f.type});
-    if (r.error) return alert('Upload failed: ' + r.error.message);
-    await act(db.rpc('add_document', {emp:who.value, p_title:title.value.trim(), p_path:path}));
-  });
-  panel('Documents').replaceChildren(up, ...X.documents.map(x => {
-    const d = card(nameOf(x.employee_id) + ' - ' + x.title, small((x.by_hr ? 'Sent by HR' : 'Uploaded by employee') + ' | ' + x.status), btn('View', () => openFile(x.path), 'alt'));
-    if (x.status==='pending' && canManage(x.employee_id)) d.append(btn('Verify', () => act(db.rpc('decide', {p_kind:'document', p_id:x.id, p_approve:true, p_note:''}))),
-      btn('Reject', () => act(db.rpc('decide', {p_kind:'document', p_id:x.id, p_approve:false, p_note:''})), 'alt'));
-    return d;
-  }));
-}
-function drawSetup() {
-  const cid = me.company_id;
-  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((n, i) => { const l = el('label', null, 'chk'), c = el('input'); c.type = 'checkbox'; c.value = i; c.checked = company.weekly_off.includes(i); l.append(c, n); return [l, c]; });
-  const [hl, half] = field('Half day if worked less than (hours, empty = do not mark)', 'number', company.half_day_hours); half.step = '0.5'; half.min = '0.5'; half.max = '16';
-  const rules = form('Weekly off and half day', [el('br'), ...days.map(d => d[0]), hl], 'Save rules', () =>
-    act(db.rpc('set_rules', {p_weekly_off:days.filter(d => d[1].checked).map(d => +d[1].value), p_half_day:half.value ? +half.value : null})));
-
-  const [nl, name] = field('Leave name (for example Casual Leave)', 'text'), [ql, quota] = field('Days per year (empty = no limit)', 'number'); name.required = true; quota.min = '0'; quota.step = '0.5';
-  const leaveForm = form('Leave types', [...X.types.map(t => { const row = small(t.name + ' : ' + (t.yearly_quota == null ? 'no limit' : Number(t.yearly_quota) + ' days a year') + (t.active ? '' : ' (off)') + ' ');
-    const change = btn('Change days', () => { const v = prompt('Days per year (empty = no limit)', t.yearly_quota ?? ''); return v === null ? null : act(db.from('leave_types').update({yearly_quota:v.trim() === '' ? null : +v}).eq('id', t.id)); }, 'alt');
-    const toggle = btn(t.active ? 'Turn off' : 'Turn on', () => act(db.from('leave_types').update({active:!t.active}).eq('id', t.id)), 'alt');
-    change.type = toggle.type = 'button'; row.append(change, toggle); return row; }), nl, ql], 'Add leave type',
-    () => act(db.from('leave_types').insert({company_id:cid, name:name.value.trim(), yearly_quota:quota.value === '' ? null : +quota.value})));
-
-  const [dl, day] = field('Date', 'date'), [hnl, hname] = field('Holiday name', 'text'); day.required = hname.required = true;
-  const opt = el('label', null, 'chk'), ob = el('input'); ob.type = 'checkbox'; opt.append(ob, 'Optional holiday');
-  const holForm = form('Holiday calendar', [...X.holidays.filter(h => h.day >= todayIST().slice(0,4)).map(h => { const row = small(h.day + ' : ' + h.name + (h.optional ? ' (optional)' : '') + ' ');
-    const del = btn('Exclude', () => confirm('Exclude ' + h.name + ' from the holiday list?') ? act(db.from('holidays').delete().eq('company_id', cid).eq('day', h.day)) : null, 'alt'); del.type = 'button'; row.append(del); return row; }), dl, hnl, opt], 'Add holiday',
-    () => act(db.from('holidays').insert({company_id:cid, day:day.value, name:hname.value.trim(), optional:ob.checked})));
-
-  const [sn, sname] = field('Shift name', 'text'), [ss, start] = field('Start time', 'time'), [se, end] = field('End time', 'time'), [sb, brk] = field('Break (minutes)', 'number', 60), [sg, grace] = field('Late allowed (minutes)', 'number', 0);
-  sname.required = start.required = end.required = true;
-  const shiftForm = form('Shifts (assign to each person in People)', [...X.shifts.map(x => { const row = small(x.name + ' : ' + x.start_time.slice(0,5) + ' - ' + x.end_time.slice(0,5) + ', break ' + x.break_min + ' min, late after ' + x.grace_min + ' min ');
-    const del = btn('Remove', () => confirm('Remove ' + x.name + '?') ? act(db.from('shifts').delete().eq('id', x.id)) : null, 'alt'); del.type = 'button'; row.append(del); return row; }), sn, ss, se, sb, sg], 'Add shift',
-    () => act(db.from('shifts').insert({company_id:cid, name:sname.value.trim(), start_time:start.value, end_time:end.value, break_min:+brk.value || 0, grace_min:+grace.value || 0})));
-  panel('Setup').replaceChildren(rules, leaveForm, holForm, shiftForm);
-}
-function drawNews() {
-  const [tl, title] = field('Title', 'text'), [bl, body] = field('Message', 'textarea'); title.required = true; title.maxLength = 120; body.maxLength = 2000;
-  const news = form('New announcement (sent to everyone)', [tl, bl], 'Publish', () => act(db.from('announcements').insert({company_id:me.company_id, title:title.value.trim(), body:body.value.trim()})));
-  const old = X.news.slice(0, 20).map(n => card(n.title, small(n.body), small(n.created_at.slice(0,10)), btn('Delete', () => confirm('Delete this announcement?') ? act(db.from('announcements').delete().eq('id', n.id)) : null, 'alt')));
-  const board = el('div', null, 'card');
-  const paint = () => {
-    board.replaceChildren(el('b', 'Top 5 performers'), small('Click names in order, 1st to 5th. Click again to remove. Then press Publish.'));
-    for (const p of people.filter(p => p.status==='active' && p.role!=='owner')) {
-      const i = picked.indexOf(p.id), b = el('button', (i < 0 ? '' : (i+1) + '. ') + p.full_name, i < 0 ? 'alt' : 'on');
-      b.type = 'button';
-      b.onclick = () => { if (i >= 0) picked.splice(i, 1); else if (picked.length < 5) picked.push(p.id); else return alert('Only 5 can be chosen.'); paint(); };
-      board.append(b);
-    }
-    board.append(el('br'), btn('Publish Top 5', async () => {
-      if (!picked.length) return alert('First click the names, 1st to 5th. Then press Publish.');
-      const n = picked.length; await act(db.rpc('set_leaderboard', {ids:picked}));
-      if (!$('msg').textContent) alert('Top ' + n + ' published. Employees can see it in the app.');
-    }));
-  };
-  paint();
-  panel('News & Top 5').replaceChildren(board, news, ...old);
-}
-const csv = (name, rows) => {
-  const cell = v => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-  const a = el('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(',')).join('\n')], {type:'text/csv'})); a.download = name; a.click();
-};
-async function drawPayroll() {
-  payMonth ||= todayIST().slice(0,7);
-  const month = payMonth + '-01';
-  const r = await db.rpc('payroll_summary', {p_month:month});
-  if (r.error) { panel('Payroll').replaceChildren(small('Could not load payroll.')); return; }
-  const [ml, m] = field('Salary month', 'month', payMonth); m.max = todayIST().slice(0,7);
-  m.onchange = () => { if (m.value) { payMonth = m.value; drawPayroll(); } };
-  const table = el('table'), head = el('tr');
-  for (const h of ['Employee','Present','Leave','Absent','Late','Half day','Monthly net','Bonus Rs','Loss of pay Rs','Salary slip']) head.append(el('th', h));
-  table.append(head);
-  const out = [['Employee','Present','Leave','Absent','Late','Half day','Bonus','Loss of pay','Net paid']];
-  for (const row of r.data) {
-    const s = row.summary, x = salaries[row.employee_id], slip = X.slips.find(y => y.employee_id === row.employee_id && y.month === month);
-    const tr = el('tr'), td = v => { const c = el('td'); c.append(v?.nodeType ? v : document.createTextNode(v)); tr.append(c); };
-    const bonus = el('input'), lop = el('input'); for (const i of [bonus, lop]) { i.type = 'number'; i.min = '0'; }
-    bonus.value = slip?.bonus ?? 0; lop.value = slip?.lop ?? 0;
-    for (const v of [nameOf(row.employee_id), s.present, s.leave, s.absent, s.late, s.half]) td(String(v));
-    td(x ? 'Rs ' + (gross(x) - cut(x)).toLocaleString('en-IN') : 'Salary not set'); td(bonus); td(lop);
-    const cell = el('div');
-    if (slip) cell.append(small('Published: Rs ' + Number(slip.net).toLocaleString('en-IN')));
-    if (x) cell.append(btn(slip ? 'Publish again' : 'Publish', () => act(db.rpc('publish_slip', {emp:row.employee_id, p_month:month, p_bonus:+bonus.value || 0, p_lop:+lop.value || 0}))));
-    td(cell); table.append(tr);
-    out.push([nameOf(row.employee_id), s.present, s.leave, s.absent, s.late, s.half, slip?.bonus, slip?.lop, slip?.net]);
-  }
-  const wrap = el('div', null, 'card scroll'); wrap.append(table);
-  panel('Payroll').replaceChildren(ml, small('Check the days, enter bonus or loss of pay, then publish. Nothing is cut automatically.'), wrap,
-    btn('Download CSV', () => csv('payroll-' + payMonth + '.csv', out), 'alt'));
-}
-$('acsv').onclick = () => csv('companies.csv', [['Company','Owner','Email','Mobile','City','Status','Headcount','Limit','Price','Valid till','Outstanding','Collected'],
-  ...companies.map(c => [c.name, c.owner_name, c.owner_email, c.phone, c.city, c.status, c.active_count, c.employee_limit, c.price_per_employee, c.valid_till, usage[c.id]?.due, usage[c.id]?.paid])]);
 load();
-</script></body></html>
+</script>
+</body></html>

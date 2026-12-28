@@ -35,7 +35,7 @@
 <section id="announcements" class="screen"><div class="title">Announcements</div><div id="news"></div></section>
 <section id="shifts" class="screen"><div class="title">My Shift</div><div class="card" id="shift"></div></section>
 
-<section id="profile" class="screen"><div class="title">My Profile</div><div class="card" style="text-align:center"><div class="avatar" style="margin:auto;width:62px;height:62px;background:#eaf0ff;color:var(--b);font-size:22px" data-f="initial"></div><h3 data-f="name"></h3><div class="muted small" data-f="designation"></div><span class="pill">Active Employee</span></div><div class="card"><div class="list"><div><b>Email</b><div class="sub" data-f="email"></div></div></div><div class="list"><div><b>Date of Joining</b><div class="sub" data-f="joining"></div></div></div><div class="field"><label>Mobile Number</label><input id="ephone" type="tel"></div><div class="field"><label>Address</label><textarea id="eaddress"></textarea></div><div class="field"><label>Emergency Contact</label><input id="eemergency" type="tel"></div><div class="field"><label>Date of Birth</label><input id="edob" type="date"></div><button class="btn full" onclick="saveProfile()">Save Profile</button></div><div class="card"><div class="list" onclick="go('shifts')"><b>My Shift</b>›</div><div class="list" onclick="go('documents')"><b>My Documents</b>›</div><div class="list" onclick="go('support')"><b>Help & Support</b>›</div></div></section>
+<section id="profile" class="screen"><div class="title" style="display:flex;justify-content:space-between;align-items:center">My Profile<button id="logout" class="btn light" onclick="logout(this)">Logout</button></div><div class="card" style="text-align:center"><div class="avatar" style="margin:auto;width:62px;height:62px;background:#eaf0ff;color:var(--b);font-size:22px" data-f="initial"></div><h3 data-f="name"></h3><div class="muted small" data-f="designation"></div><span class="pill">Active Employee</span></div><div class="card"><div class="list"><div><b>Email</b><div class="sub" data-f="email"></div></div></div><div class="list"><div><b>Date of Joining</b><div class="sub" data-f="joining"></div></div></div><div class="field"><label>Mobile Number</label><input id="ephone" type="tel"></div><div class="field"><label>Address</label><textarea id="eaddress"></textarea></div><div class="field"><label>Emergency Contact</label><input id="eemergency" type="tel"></div><div class="field"><label>Date of Birth</label><input id="edob" type="date"></div><button class="btn full" onclick="saveProfile()">Save Profile</button></div><div class="card"><div class="list" onclick="go('shifts')"><b>My Shift</b>›</div><div class="list" onclick="go('documents')"><b>My Documents</b>›</div><div class="list" onclick="go('support')"><b>Help & Support</b>›</div></div></section>
 
 <section id="support" class="screen"><div class="title">Help & Support</div><div class="card"><b>How can we help?</b><div class="field"><label>Issue Category</label><select id="tcat"><option>Attendance issue</option><option>Salary / Payslip</option><option>Leave request</option><option>Profile update</option><option>Other</option></select></div><div class="field"><label>Describe your issue</label><textarea id="tmsg" placeholder="Tell HR what happened"></textarea></div><button class="btn full" onclick="sendTicket(this)">Send to HR</button></div><div class="card" id="tickets"></div></section>
 </main><nav><button class="active" data-id="home" onclick="go('home')"><span>⌂</span>Home</button><button data-id="attendance" onclick="go('attendance')"><span>◷</span>Attendance</button><button data-id="leave" onclick="go('leave')"><span>▣</span>Leave</button><button data-id="salary" onclick="go('salary')"><span>₹</span>Salary</button><button data-id="profile" onclick="go('profile')"><span>☻</span>Profile</button></nav></div></div>
@@ -66,7 +66,11 @@ function view(id) {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x.dataset.id === id));
   window.scrollTo(0, 0);
 }
-function go(id) { if (location.hash !== '#' + id) history.pushState(null, '', '#' + id); view(id); }
+// pick up what HR changed while the app was open
+let loadedAt = 0;
+function refresh() { if (me?.status === 'active' && !busy && !document.hidden && Date.now() - loadedAt > 5000) { loadedAt = Date.now(); load(); } }
+setInterval(refresh, 60000);
+function go(id) { refresh(); if (location.hash !== '#' + id) history.pushState(null, '', '#' + id); view(id); }
 window.addEventListener('popstate', () => view(location.hash.slice(1) || 'home'));
 
 function boot(msg, retry) { show('boot'); $('bootmsg').textContent = msg; $('bootbtn').classList.toggle('hide', !retry); }
@@ -192,6 +196,13 @@ async function signUp() {
     otpFor = '';
     toast('Something went wrong. Check details and internet.');
   } finally { $('joinbtn').disabled = false; }
+}
+// two taps instead of a popup: the Android app cannot show browser popups
+let armed;
+async function logout(b) {
+  if (b.textContent === 'Logout') { b.textContent = 'Tap again to logout'; armed = setTimeout(() => b.textContent = 'Logout', 4000); return; }
+  clearTimeout(armed); b.textContent = 'Logout';
+  await db.auth.signOut(); me = null; history.replaceState(null, '', location.pathname); view('home'); pane('signin'); show('login');
 }
 async function savePin(b) {
   const p = $('pin1').value.trim();
@@ -390,6 +401,13 @@ async function shareFile(blob, name) {
   if (navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file]}); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
 }
+// Salary slips are saved straight to the phone's Downloads, without the share sheet.
+async function saveFile(blob, name) {
+  if (window.OMNative) return OMNative.postMessage(JSON.stringify({save: true, name, type: blob.type, data: await base64(blob)}));
+  const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  toast('Salary slip downloaded');
+}
+window.omSaved = () => toast('Saved in your phone Downloads folder');
 async function viewFile(path, title) {
   toast('Opening...');
   const r = await db.storage.from('documents').download(path);
@@ -413,7 +431,7 @@ function downloadSlip(x) {
   line('Earnings', null, true); line('Basic Salary', rs(x.basic)); line('HRA', rs(x.hra)); line('Allowance', rs(x.allowance)); line('Bonus', rs(x.bonus)); y += 4;
   line('Deductions', null, true); line('PF', rs(x.pf)); line('Professional Tax', rs(x.pt)); line('Insurance', rs(x.insurance)); line('Other Deductions', rs(x.other_deduction)); line('Loss of Pay', rs(x.lop)); y += 4;
   line('Net Pay', rs(x.net), true); y += 10; doc.setFontSize(9); line('Generated by Office Mitra on ' + day(x.published_at) + '.');
-  shareFile(doc.output('blob'), `salary-slip-${x.month.slice(0, 7)}.pdf`);
+  saveFile(doc.output('blob'), `salary-slip-${x.month.slice(0, 7)}.pdf`);
 }
 
 // Inside the Android app the phone gives the location (it can also detect fake GPS). In a browser the browser does.

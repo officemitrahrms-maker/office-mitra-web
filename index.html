@@ -285,6 +285,8 @@ function render(){
     if (editable) d.append(btn(p.is_field ? 'Make office staff' : 'Make field staff', () => act(db.from('employees').update({is_field:!p.is_field}).eq('id', p.id)), 'alt'));
     if (editable && p.status==='active') d.append(shiftSelect(p));
     if (editable || me.role==='owner') d.append(btn('Salary', () => openSalary(p, false)));
+    if (editable) d.append(btn('Joining date', () => { const v = prompt('Joining date (YYYY-MM-DD)', p.joining_date || ''); if (v===null) return null;
+      return /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? act(db.from('employees').update({joining_date:v.trim()}).eq('id', p.id)) : alert('Write the date as YYYY-MM-DD'); }, 'alt'));
     if (editable && p.role==='employee' && p.status==='active') d.append(btn('Reset PIN', () => confirm('Reset PIN of ' + p.full_name + '? They can then log in and choose a new PIN within 24 hours.') ? act(db.rpc('reset_pin', {emp:p.id})) : null, 'alt'));
     if (me.role==='owner' && p.role!=='owner' && p.status==='active') {
       const to = p.role==='hr' ? 'employee' : 'hr';
@@ -463,7 +465,7 @@ function drawSetup() {
   const [dl, day] = field('Date', 'date'), [hnl, hname] = field('Holiday name', 'text'); day.required = hname.required = true;
   const opt = el('label', null, 'chk'), ob = el('input'); ob.type = 'checkbox'; opt.append(ob, 'Optional holiday');
   const holForm = form('Holiday calendar', [...X.holidays.filter(h => h.day >= todayIST().slice(0,4)).map(h => { const row = small(h.day + ' : ' + h.name + (h.optional ? ' (optional)' : '') + ' ');
-    const del = btn('Remove', () => confirm('Remove ' + h.name + '?') ? act(db.from('holidays').delete().eq('company_id', cid).eq('day', h.day)) : null, 'alt'); del.type = 'button'; row.append(del); return row; }), dl, hnl, opt], 'Add holiday',
+    const del = btn('Exclude', () => confirm('Exclude ' + h.name + ' from the holiday list?') ? act(db.from('holidays').delete().eq('company_id', cid).eq('day', h.day)) : null, 'alt'); del.type = 'button'; row.append(del); return row; }), dl, hnl, opt], 'Add holiday',
     () => act(db.from('holidays').insert({company_id:cid, day:day.value, name:hname.value.trim(), optional:ob.checked})));
 
   const [sn, sname] = field('Shift name', 'text'), [ss, start] = field('Start time', 'time'), [se, end] = field('End time', 'time'), [sb, brk] = field('Break (minutes)', 'number', 60), [sg, grace] = field('Late allowed (minutes)', 'number', 0);
@@ -486,7 +488,11 @@ function drawNews() {
       b.onclick = () => { if (i >= 0) picked.splice(i, 1); else if (picked.length < 5) picked.push(p.id); else return alert('Only 5 can be chosen.'); paint(); };
       board.append(b);
     }
-    board.append(el('br'), btn('Publish Top 5', () => act(db.rpc('set_leaderboard', {ids:picked}))));
+    board.append(el('br'), btn('Publish Top 5', async () => {
+      if (!picked.length) return alert('First click the names, 1st to 5th. Then press Publish.');
+      const n = picked.length; await act(db.rpc('set_leaderboard', {ids:picked}));
+      if (!$('msg').textContent) alert('Top ' + n + ' published. Employees can see it in the app.');
+    }));
   };
   paint();
   panel('News & Top 5').replaceChildren(board, news, ...old);

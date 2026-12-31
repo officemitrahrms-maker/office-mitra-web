@@ -15,7 +15,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,system-ui
 .champ b{font-size:15px;margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
 .notice{display:flex;gap:12px;align-items:center;cursor:pointer;transition:transform .12s}.notice .ico{flex:none;margin:0}.ntext{flex:1;min-width:0}.ntext b{display:block;font-size:14px;overflow-wrap:break-word}.ntext p{margin:3px 0 0;color:var(--muted);font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ntext p:empty{display:none}.chev{font-size:22px;color:#b4bccd}
 .camview{position:fixed;inset:0;z-index:25;background:#0b1128;color:#fff;display:flex;flex-direction:column;max-width:430px;margin:auto}.camtop{display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;font-size:16px}.camclose{background:none;border:0;color:#b8ccff;font-weight:700;font-size:14px}
-.camframe{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;background:#000}.camframe video{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.camframe img{position:absolute;width:100%;height:100%;object-fit:contain}.camframe .btn{position:relative}
+.camframe{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;background:#000}.camframe video{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0}.camframe video.live{opacity:1}.camwait{position:relative;color:#b8ccff;font-weight:700;pointer-events:none}.camframe img{position:absolute;width:100%;height:100%;object-fit:contain}.camframe .btn{position:relative}
 .camfoot{background:#fff;color:var(--ink);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.loc{background:#f4f6fb;border-radius:13px;padding:12px;margin-bottom:10px;font-weight:750;font-size:13px}.loc small{display:block;color:var(--muted);font-weight:500;margin-top:3px}.loc.good{background:#e8f8f1;color:#13875e}.loc.no{background:#fff0f0;color:#c23a3a}
 </style></head><body>
 <div class="phone">
@@ -52,7 +52,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,system-ui
 <section id="support" class="screen"><div class="title">Help & Support</div><div class="card"><b>How can we help?</b><div class="field"><label>Issue Category</label><select id="tcat"><option>Attendance issue</option><option>Salary / Payslip</option><option>Leave request</option><option>Profile update</option><option>Other</option></select></div><div class="field"><label>Describe your issue</label><textarea id="tmsg" placeholder="Tell HR what happened"></textarea></div><button class="btn full" onclick="sendTicket(this)">Send to HR</button></div><div class="card" id="tickets"></div></section>
 </main><nav><button class="active" data-id="home" onclick="go('home')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>Home</button><button data-id="attendance" onclick="go('attendance')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.5 2"/></svg></span>Attendance</button><button data-id="leave" onclick="go('leave')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg></span>Leave</button><button data-id="salary" onclick="go('salary')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h11M7 9h11M9 5c7 0 7 9 0 9H7l8 6"/></svg></span>Salary</button><button data-id="profile" onclick="go('profile')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span>Profile</button></nav></div></div>
 <div class="camview hide" id="camview"><div class="camtop"><b id="camtitle"></b><button class="camclose" onclick="closeCam()">Cancel</button></div>
-<div class="camframe"><video id="video" autoplay playsinline muted></video><img id="shot" alt="Your selfie" class="hide"><button class="btn hide" id="shotbtn" onclick="$('cam').click()">Take selfie</button></div>
+<div class="camframe"><video id="video" autoplay playsinline muted onplaying="cameraLive()" onclick="this.play().catch(()=>{})"></video><p class="camwait" id="camwait">Starting camera...</p><img id="shot" alt="Your selfie" class="hide"><button class="btn hide" id="shotbtn" onclick="$('cam').click()">Take selfie</button></div>
 <div class="camfoot"><div class="loc" id="loc"></div><button class="btn full hide" id="submitbtn" onclick="submitPunch()">Submit</button><button class="btn light full hide" id="retrybtn" onclick="getPlace()">Try location again</button></div></div>
 <div class="viewer hide" id="viewer"></div><div class="toast" id="toastbox"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -504,17 +504,25 @@ async function startPunch() {
   $('cam').value = ''; place = null;
   $('camtitle').textContent = days[ymd(new Date())]?.in ? 'Punch Out' : 'Punch In';
   ['shot', 'shotbtn', 'submitbtn'].forEach(x => $(x).classList.add('hide'));
-  $('video').classList.remove('hide'); $('camview').classList.remove('hide');
+  $('video').classList.remove('hide', 'live'); $('camwait').classList.remove('hide'); $('camview').classList.remove('hide');
+  // some phones never start the preview: then offer the phone's own camera
+  setTimeout(() => { if (run === camRun && !live()) phoneCamera(); }, 6000);
   getPlace();
   try {
     const s = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 1280}}, audio: false});
-    if (run !== camRun) return s.getTracks().forEach(t => t.stop());
+    if (run !== camRun || !$('shotbtn').classList.contains('hide')) return s.getTracks().forEach(t => t.stop());
     stream = s; $('video').srcObject = s; $('video').play().catch(() => {});
   } catch (e) {
     // older app or camera not allowed: use the phone's own camera
-    if (run === camRun) { $('video').classList.add('hide'); $('shotbtn').classList.remove('hide'); }
+    if (run === camRun) phoneCamera();
   }
   ready();
+}
+const live = () => !!stream && $('video').classList.contains('live');
+function phoneCamera() { stopVideo(); $('video').classList.add('hide'); $('camwait').classList.add('hide'); $('shotbtn').classList.remove('hide'); ready(); }
+function cameraLive() {
+  if (!stream) return;
+  $('video').classList.add('live'); $('camwait').classList.add('hide'); ready();
 }
 function tookShot() {
   const file = $('cam').files[0];
@@ -522,17 +530,18 @@ function tookShot() {
   $('shot').src = URL.createObjectURL(file); $('shot').classList.remove('hide'); $('shotbtn').textContent = 'Retake';
   $('shotbtn').style.marginTop = 'auto'; ready();
 }
-const hasShot = () => stream ? true : !!$('cam').files[0];
+const hasShot = () => live() || !!$('cam').files[0];
 const ready = () => $('submitbtn').classList.toggle('hide', !(place && hasShot()));
 function locText(state, title, sub) { $('loc').className = 'loc' + (state ? ' ' + state : ''); $('loc').replaceChildren(document.createTextNode(title), el('small', '', sub || '')); }
 function checkPlace(pos) {
-  if (me.is_field) return 'Field staff · ' + pos.lat.toFixed(5) + ', ' + pos.lng.toFixed(5);
+  const where = `Latitude ${pos.lat.toFixed(5)} · Longitude ${pos.lng.toFixed(5)}`;
+  if (me.is_field) return where;
   if (!company || company.office_lat == null) throw 'HR has not set the office location yet. Please ask HR to set it.';
   if (pos.mocked) throw 'Turn off fake location apps.';
   if (pos.accuracy > 150) throw 'GPS is weak. Move near a window and try again.';
   const d = metres(company.office_lat, company.office_lng, pos.lat, pos.lng);
-  if (d > company.office_radius) throw `You are ${Math.round(d)} m away from the office. Punch from the office.`;
-  return `${Math.round(d)} m from office · ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+  if (d > company.office_radius) throw 'You are away from the office. Punch from the office.';
+  return where;
 }
 async function getPlace() {
   const run = camRun;
@@ -560,12 +569,11 @@ function frame() {
 async function submitPunch() {
   if (busy || !place || !hasShot()) return;
   if (Date.now() - placedAt > 120000) return getPlace();
-  if (stream && !$('video').videoWidth) return toast('Camera is starting. Try again.');
-  const step = s => { busy = s; renderPunch(); $('submitbtn').textContent = s || 'Submit'; $('submitbtn').disabled = !!s; };
+    const step = s => { busy = s; renderPunch(); $('submitbtn').textContent = s || 'Submit'; $('submitbtn').disabled = !!s; };
   const pos = place;
   try {
     step('Saving...');
-    const photo = stream ? await frame() : await shrink($('cam').files[0]);
+    const photo = live() ? await frame() : await shrink($('cam').files[0]);
     await fetchData();
     const type = days[ymd(new Date())]?.in ? 'out' : 'in';
     const path = `${me.id}/${Date.now()}.jpg`;

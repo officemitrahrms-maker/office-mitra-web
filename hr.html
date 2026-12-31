@@ -257,12 +257,13 @@ function decide(kind, id, ok) {
   if (note === null) return;
   return act(db.rpc('decide', {p_kind:kind, p_id:id, p_approve:ok, p_note:note}));
 }
+const proofBtn = r => r.proof_path ? [btn('View proof', () => openFile(r.proof_path), 'alt')] : [];
 const approveBtns = (kind, r) => r.status === 'pending' && canManage(r.employee_id) ? [btn('Approve', () => decide(kind, r.id, true), 'ok'), btn('Decline', () => decide(kind, r.id, false), 'bad')] : [];
 const stPill = s => pill(s[0].toUpperCase() + s.slice(1), ['approved','verified'].includes(s) ? 'g' : s === 'pending' ? 'y' : s === 'rejected' ? 'r' : '');
 function pendingList() {
   const P = [];
   for (const p of people.filter(p => p.status === 'pending')) P.push({t:p.created_at, title:'Join request: ' + p.full_name, sub:[p.email, p.phone].filter(Boolean).join(' · '), actions:joinButtons(p)});
-  const push = (kind, list, title, sub) => list.filter(r => r.status === 'pending').forEach(r => P.push({t:r.created_at, title:title(r), sub:sub(r), actions:approveBtns(kind, r)}));
+  const push = (kind, list, title, sub) => list.filter(r => r.status === 'pending').forEach(r => P.push({t:r.created_at, title:title(r), sub:sub(r), actions:[...(kind === 'correction' ? proofBtn(r) : []), ...approveBtns(kind, r)]}));
   push('leave', X.leave_requests, r => 'Leave Request: ' + nameOf(r.employee_id) + ' (' + typeName(r.type_id) + ')', r => day(r.from_date) + ' to ' + day(r.to_date) + ' · ' + r.reason);
   push('expense', X.expenses, r => 'Expense Claim: ' + nameOf(r.employee_id) + ' (' + rs(r.amount) + ')', r => r.category + ' · ' + r.description);
   push('correction', X.corrections, r => 'Attendance Correction: ' + nameOf(r.employee_id), r => day(r.work_date) + ' · ' + r.reason);
@@ -420,7 +421,7 @@ function attendancePage() {
       select([['', 'Status (All)'], ...['On-Time','Present','Late','Half Day','Absent','On Leave','Not punched','Holiday','Weekly Off'].map(s => [s, s])], F.att, v => { F.att = v; render(); }, 'Status')),
     stats([['Average Attendance Rate', pct(present.filter(r => !['Holiday','Weekly Off'].includes(r.status)).length, working.length)], ['On-Time Percentage', pct(present.filter(r => !r.late).length, present.length)],
       ['Unexcused Absences', all_.filter(r => r.status === 'Absent').length + ' days'], ['Total Overtime Hours', Math.round(all_.reduce((a, r) => a + r.over, 0) / 60) + ' hrs']]),
-    corr.length ? card('Correction requests (' + corr.length + ')', corr.map(c => row(nameOf(c.employee_id) + ' · ' + day(c.work_date), 'In ' + (c.in_time?.slice(0,5) || '--') + ', Out ' + (c.out_time?.slice(0,5) || '--') + ' · ' + c.reason, ...approveBtns('correction', c)))) : null,
+    corr.length ? card('Correction requests (' + corr.length + ')', corr.map(c => row(nameOf(c.employee_id) + ' · ' + day(c.work_date), 'In ' + (c.in_time?.slice(0,5) || '--') + ', Out ' + (c.out_time?.slice(0,5) || '--') + ' · ' + c.reason, ...proofBtn(c), ...approveBtns('correction', c)))) : null,
     table(['Name (Emp ID)', 'Date', 'Clock In', 'Clock Out', 'Duration', 'Status', 'Actions'], list.map(r => [who(r.p.id), day(r.d), hm(r.inn?.punched_at), hm(r.out?.punched_at), dur(r.mins),
       pill(r.status, r.c), btn('View Details', () => attendanceDetails(r), 'alt')]), 'No attendance for this filter.'),
     company.office_lat == null ? card('Office location not set', empty('Office staff cannot punch until you set it.'), btn('Open Settings', () => go('Settings'))) : null];

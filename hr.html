@@ -123,7 +123,7 @@ async function attendanceSince(from) {
 async function fetchAll() {
   const T = [['employees','full_name',true],['salary_settings','employee_id',true],['leave_requests','created_at',false],['corrections','created_at',false],['expenses','created_at',false],
     ['documents','created_at',false],['tickets','created_at',false],['leave_types','name',true],['holidays','day',true],['shifts','name',true],['announcements','created_at',false],
-    ['leaderboard','rank',true],['salary_slips','month',false],['invoices','month',false],['job_openings','created_at',false],['candidates','created_at',false]];
+    ['leaderboard','rank',true],['salary_slips','month',false],['invoices','month',false],['job_openings','created_at',false],['candidates','created_at',false],['leave_grants','created_at',false],['leave_reviews','done_at',false]];
   const [co, att, ...res] = await Promise.all([db.from('companies').select('*').eq('id', me.company_id).single(), attendanceSince(range()), ...T.map(t => all(...t))]);
   if (co.error) throw co.error;
   company = co.data; A = att;
@@ -268,6 +268,7 @@ function pendingList() {
   push('expense', X.expenses, r => 'Expense Claim: ' + nameOf(r.employee_id) + ' (' + rs(r.amount) + ')', r => r.category + ' · ' + r.description);
   push('correction', X.corrections, r => 'Attendance Correction: ' + nameOf(r.employee_id), r => day(r.work_date) + ' · ' + r.reason);
   push('document', X.documents, r => 'Document: ' + nameOf(r.employee_id), r => r.title);
+  for (const p of staff().filter(p => canManage(p.id))) { const m = dueReview(p); if (m) P.push({t:addMonths(p.joining_date, m) + 'T00:00:00', title:m + ' months complete: ' + p.full_name, sub:'Update paid, casual and sick leave', actions:[btn('Update leave', () => leaveModal(p, m), 'ok')]}); }
   for (const t of X.tickets.filter(t => t.status === 'open')) P.push({t:t.created_at, title:'Support: ' + nameOf(t.employee_id), sub:t.category + ' · ' + t.message, actions:[btn('Reply', () => reply(t), 'alt')]});
   return P.sort((a, b) => b.t.localeCompare(a.t));
 }
@@ -292,25 +293,53 @@ function salaryModal(p, approving) {
     if (ok) closeModal(); return false;
   })]);
 }
+// Each employee has an own balance: the days HR gave, less the approved leave.
+const typesFor = p => X.leave_types.filter(t => t.active && (!t.female_only || p.gender === 'female'));
+const total = list => list.reduce((a, x) => a + Number(x.days), 0);
+const usedBy = (p, t, status) => total(X.leave_requests.filter(l => l.employee_id === p.id && l.type_id === t.id && l.status === status));
+const leftFor = (p, t) => total(X.leave_grants.filter(g => g.employee_id === p.id && g.type_id === t.id)) - usedBy(p, t, 'approved');
+function addMonths(date, months) {
+  const [y, m, d] = date.split('-').map(Number), last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+}
+// the latest of the 3, 6 and 12 month reminders that HR has not finished
+function dueReview(p) {
+  if (!p.joining_date) return null;
+  const m = [12, 6, 3].find(m => addMonths(p.joining_date, m) <= today());
+  return m && !X.leave_reviews.some(r => r.employee_id === p.id && r.months === m) ? m : null;
+}
+function leaveModal(p, months) {
+  const types = typesFor(p).filter(t => t.has_balance), note = input('text'); note.maxLength = 200;
+  const boxes = types.map(t => { const i = input('number'); i.step = '0.5'; i.min = -365; i.max = 365; i.placeholder = '0'; return i; });
+  modal('Leave of ' + p.full_name, [empty('Type the days to add. Use a minus sign to take days away.' + (months ? ' Saving finishes the ' + months + ' month reminder.' : '')),
+    form(null, [box('two', types.map((t, n) => field(t.name + ' (now ' + leftFor(p, t) + ' left)', boxes[n]))), field('Note (optional)', note)], 'Save leave', async () => {
+      const days = Object.fromEntries(types.map((t, n) => [t.id, Number(boxes[n].value || 0)]).filter(([, d]) => d));
+      if (!months && !Object.keys(days).length) { alert('Type the days to add.'); return false; }
+      const r = await db.rpc('update_leave', {emp:p.id, p_days:days, p_months:months || null, p_note:note.value.trim() || null});
+      if (r.error && r.error.message.includes('below zero')) { alert('The balance cannot go below zero.'); return false; }
+      if (await act(Promise.resolve(r))) closeModal();
+      return false;
+    })]);
+}
 function leaveBalances(p) {
-  const year = today().slice(0,4);
-  return X.leave_types.filter(t => t.active).map(t => {
-    const used = X.leave_requests.filter(l => l.employee_id === p.id && l.type_id === t.id && l.status === 'approved' && l.from_date.startsWith(year)).reduce((a, l) => a + Number(l.days), 0);
-    return row(t.name, t.yearly_quota == null ? used + ' used, no limit' : used + ' used of ' + Number(t.yearly_quota));
+  return typesFor(p).map(t => {
+    const used = usedBy(p, t, 'approved'), waiting = usedBy(p, t, 'pending');
+    return row(t.name, (t.has_balance ? leftFor(p, t) + ' left · ' + used + ' used' : used + ' used, no limit') + (waiting ? ' · ' + waiting + ' waiting' : ''));
   });
 }
 function profile(p) {
   const x = salaries[p.id], sh = X.shifts.find(s => s.id === p.shift_id);
   const info = [['Employee ID', p.emp_code], ['Email', p.email], ['Mobile', p.phone], ['Department', p.department], ['Designation', p.designation], ['Role', p.role], ['Status', p.status],
-    ['Joining date', day(p.joining_date)], ['Date of birth', day(p.date_of_birth)], ['Address', p.address], ['Emergency contact', p.emergency_contact],
+    ['Gender', p.gender === 'female' ? 'Female' : p.gender === 'male' ? 'Male' : 'Not selected'], ['Joining date', day(p.joining_date)], ['Date of birth', day(p.date_of_birth)], ['Address', p.address], ['Emergency contact', p.emergency_contact],
     ['Work type', p.is_field ? 'Field' : 'Office'], ['Shift', sh?.name], ['Net salary', x ? rs(gross(x) - cut(x)) : 'Not set']];
   const docs = X.documents.filter(d => d.employee_id === p.id);
-  modal(p.full_name, [info.map(([k, v]) => row(k, v || '--')), el('h3', 'Leave this year'), leaveBalances(p), el('h3', 'Documents'),
+  modal(p.full_name, [info.map(([k, v]) => row(k, v || '--')), el('h3', 'Leave balance'), leaveBalances(p), canManage(p.id) && p.status === 'active' ? btn('Update leave', () => leaveModal(p, dueReview(p))) : null, el('h3', 'Documents'),
     docs.length ? docs.map(d => row(d.title, d.status, btn('View', () => openFile(d.path), 'alt'))) : empty('No documents.')]);
 }
 function editEmployee(p) {
   const name = input('text', p.full_name), phone = input('tel', p.phone), dept = input('text', p.department), desig = input('text', p.designation), code = input('text', p.emp_code);
   const join = input('date', p.joining_date); name.required = true;
+  const gender = select([['', 'Not selected'], ['female', 'Female'], ['male', 'Male']], p.gender || '');
   const shift = select([['', 'No shift'], ...X.shifts.map(s => [s.id, s.name])], p.shift_id || '');
   const work = select([['office', 'Office staff'], ['field', 'Field staff']], p.is_field ? 'field' : 'office');
   const roles = select([['employee', 'Employee'], ['hr', 'HR']], p.role);
@@ -318,9 +347,9 @@ function editEmployee(p) {
   if (p.role === 'employee' && p.status === 'active') extra.push(btn('Reset PIN', () => confirm('Reset PIN of ' + p.full_name + '? They can then log in and choose a new PIN within 24 hours.') ? act(db.rpc('reset_pin', {emp:p.id})) : null, 'alt'));
   const next = p.status === 'active' ? 'inactive' : 'active';
   extra.push(btn(next === 'active' ? 'Activate' : 'Deactivate', async () => { if (confirm((next === 'active' ? 'Activate ' : 'Deactivate ') + p.full_name + '?') && await act(db.from('employees').update({status:next}).eq('id', p.id))) closeModal(); }, 'bad'));
-  modal('Edit ' + p.full_name, [form(null, [box('two', field('Name', name), field('Mobile', phone), field('Employee ID', code), field('Department', dept), field('Designation', desig), field('Joining date', join),
+  modal('Edit ' + p.full_name, [form(null, [box('two', field('Name', name), field('Mobile', phone), field('Employee ID', code), field('Department', dept), field('Designation', desig), field('Joining date', join), field('Gender', gender),
     field('Work type', work), field('Shift', shift), me.role === 'owner' ? field('Role', roles) : null)], 'Save', async () => {
-    const change = {full_name:name.value.trim(), phone:phone.value.trim() || null, emp_code:code.value.trim() || null, department:dept.value.trim() || null, designation:desig.value.trim() || null, joining_date:join.value || null, is_field:work.value === 'field'};
+    const change = {full_name:name.value.trim(), phone:phone.value.trim() || null, emp_code:code.value.trim() || null, department:dept.value.trim() || null, designation:desig.value.trim() || null, joining_date:join.value || null, gender:gender.value || null, is_field:work.value === 'field'};
     if (me.role === 'owner') change.role = roles.value;
     let r = await db.from('employees').update(change).eq('id', p.id);
     if (r.error) { alert(r.error.message.includes('employees_emp_code') ? 'This Employee ID is already used.' : 'Could not save: ' + r.error.message); return false; }
@@ -472,7 +501,13 @@ function leavePage() {
       ['On Leave Today', L.filter(l => l.status === 'approved' && l.from_date <= today() && l.to_date >= today()).length], ['Approved / Pending', n('approved') + ' / ' + n('pending')]]),
     table(['Name (Emp ID)', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Status', 'Action'], list.map(l => [who(l.employee_id), typeName(l.type_id), day(l.from_date), day(l.to_date), String(Number(l.days)), stPill(l.status),
       [btn('View', () => modal(nameOf(l.employee_id), [row('Leave type', typeName(l.type_id)), row('Dates', day(l.from_date) + ' to ' + day(l.to_date)), row('Reason', l.reason), row('HR note', l.note || '--'),
-        person(l.employee_id) ? [el('h3', 'Balance this year'), leaveBalances(person(l.employee_id))] : null]), 'alt'), ...approveBtns('leave', l)]]), 'No leave requests.')];
+        person(l.employee_id) ? [el('h3', 'Leave balance'), leaveBalances(person(l.employee_id))] : null]), 'alt'), ...approveBtns('leave', l)]]), 'No leave requests.'),
+    el('h3', 'Leave balance of each employee (days left)'), balanceTable()];
+}
+function balanceTable() {
+  const types = X.leave_types.filter(t => t.active && t.has_balance);
+  return table(['Name (Emp ID)', ...types.map(t => t.name), 'Action'], staff().map(p => [who(p.id), ...types.map(t => String(leftFor(p, t))),
+    canManage(p.id) ? btn('Update leave', () => leaveModal(p, dueReview(p)), 'alt') : '--']), 'No employees yet.');
 }
 
 function expensesPage() {
@@ -588,11 +623,10 @@ function settingsPage() {
   const half = input('number', company.half_day_hours); half.min = 0; half.max = 12; half.step = '0.5';
   const rules = form('Weekly off and half day', [box('tools', boxes.map(b => b[0])), field('Half day if worked less than (hours)', half)], 'Save rules', async () => {
     await act(db.rpc('set_rules', {p_weekly_off:boxes.flatMap(([, c], i) => c.checked ? [i] : []), p_half_day:half.value === '' ? null : +half.value})); return false; });
-  const ln = input('text'), lq = input('number'); ln.required = true; lq.min = 0; lq.step = '0.5';
-  const leave = form('Leave types', [X.leave_types.map(t => row(t.name + (t.active ? '' : ' (off)'), t.yearly_quota == null ? 'No limit' : Number(t.yearly_quota) + ' days a year',
-      btn('Change days', () => { const v = prompt('Days per year (empty = no limit)', t.yearly_quota ?? ''); return v === null ? null : act(db.from('leave_types').update({yearly_quota:v.trim() === '' ? null : +v}).eq('id', t.id)); }, 'alt'),
+  const ln = input('text'), lq = el('input'); ln.required = true; lq.type = 'checkbox'; lq.checked = true; const ll = el('label'); add(ll, lq, document.createTextNode(' HR gives days to each employee'));
+  const leave = form('Leave types', [X.leave_types.map(t => row(t.name + (t.active ? '' : ' (off)'), (t.has_balance ? 'HR gives days to each employee' : 'No limit') + (t.female_only ? ' · Female employees only' : ''),
       btn(t.active ? 'Turn off' : 'Turn on', () => act(db.from('leave_types').update({active:!t.active}).eq('id', t.id)), 'alt'))),
-    field('New leave type', ln), field('Days per year (empty = no limit)', lq)], 'Add leave type', () => act(db.from('leave_types').insert({company_id:me.company_id, name:ln.value.trim(), yearly_quota:lq.value === '' ? null : +lq.value})));
+    field('New leave type', ln), ll], 'Add leave type', () => act(db.from('leave_types').insert({company_id:me.company_id, name:ln.value.trim(), has_balance:lq.checked})));
   const hd = input('date'), hn = input('text'), opt = el('input'); opt.type = 'checkbox'; hd.required = hn.required = true; const ol = el('label'); add(ol, opt, document.createTextNode(' Optional holiday'));
   const hols = form('Holiday calendar', [box('list', X.holidays.filter(h => h.day >= today().slice(0,4)).map(h => row(h.name + (h.optional ? ' (optional)' : ''), day(h.day),
       btn('Exclude', () => confirm('Exclude ' + h.name + ' from the holiday list?') ? act(db.from('holidays').delete().eq('company_id', me.company_id).eq('day', h.day)) : null, 'bad')))),
